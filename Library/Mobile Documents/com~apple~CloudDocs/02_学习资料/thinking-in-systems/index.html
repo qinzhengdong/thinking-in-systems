@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<html lang="zh-CN" x-data="app()" :class="dark ? 'dark' : ''">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>《系统之美》3分钟认知地图</title>
+  <meta name="description" content="Thinking in Systems 核心框架速查 — 知识仪表盘">
+  <meta property="og:title" content="《系统之美》3分钟认知地图">
+  <meta property="og:description" content="看见系统 → 诊断系统 → 改造系统 → 与系统共舞">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;600;700;900&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter','Noto Sans SC','system-ui','sans-serif'], display: ['Noto Sans SC','Inter','system-ui','sans-serif'] },
+          colors: {
+            surface: { 50:'#fafafa',100:'#f4f4f5',200:'#e4e4e7',800:'#1a1a2e',900:'#0f0f1a',950:'#08080f' },
+            accent: { DEFAULT:'#6366f1',light:'#818cf8',dark:'#4f46e5' },
+            warm:'#f59e0b',danger:'#ef4444',success:'#10b981',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    html{scroll-behavior:smooth}*{-webkit-tap-highlight-color:transparent;box-sizing:border-box}body{font-family:'Inter','Noto Sans SC',system-ui,sans-serif;overscroll-behavior-y:none}
+    ::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:rgba(99,102,241,.3);border-radius:2px}
+    #progress-bar{position:fixed;top:0;left:0;height:3px;background:linear-gradient(90deg,#6366f1,#a855f7,#ec4899);z-index:100;transition:width .1s linear;border-radius:0 2px 2px 0}
+    #particles{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none}
+    .card{border-radius:16px;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);transition:all .35s cubic-bezier(.4,0,.2,1)}
+    .card-hover:hover{transform:translateY(-3px);box-shadow:0 8px 30px rgba(99,102,241,.08)}.dark .card-hover:hover{box-shadow:0 8px 30px rgba(99,102,241,.15)}
+    .card-light{background:rgba(255,255,255,.8);border:1px solid rgba(0,0,0,.06);box-shadow:0 1px 3px rgba(0,0,0,.04),0 4px 16px rgba(0,0,0,.04)}
+    .dark .card-light{background:rgba(30,30,50,.6);border:1px solid rgba(255,255,255,.06);box-shadow:0 1px 3px rgba(0,0,0,.2),0 4px 16px rgba(0,0,0,.15)}
+    .expand-content{max-height:0;overflow:hidden;transition:max-height .5s cubic-bezier(.4,0,.2,1),opacity .3s ease;opacity:0}
+    .expand-content.open{max-height:800px;opacity:1}
+    .tower-level{transition:all .3s ease;cursor:pointer}.tower-level:hover{transform:scale(1.02) translateX(4px)}
+    @keyframes float-pulse{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}.float-card{animation:float-pulse 4s ease-in-out infinite}
+    @keyframes flow-right{0%{transform:translateX(-100%);opacity:0}50%{opacity:1}100%{transform:translateX(200%);opacity:0}}.flow-dot{animation:flow-right 2.5s ease-in-out infinite}
+    @keyframes water-wave{0%,100%{transform:translateY(0) scaleY(1)}50%{transform:translateY(-3px) scaleY(.95)}}.water-anim{animation:water-wave 3s ease-in-out infinite}
+    .fade-section{opacity:0;transform:translateY(30px);transition:opacity .7s ease,transform .7s ease}.fade-section.visible{opacity:1;transform:translateY(0)}
+    .fade-section.visible .stagger-child{animation:staggerIn .5s ease forwards;opacity:0}@keyframes staggerIn{to{opacity:1;transform:translateY(0)}}.stagger-child{transform:translateY(12px)}
+    .stagger-child:nth-child(1){animation-delay:.05s}.stagger-child:nth-child(2){animation-delay:.1s}.stagger-child:nth-child(3){animation-delay:.15s}.stagger-child:nth-child(4){animation-delay:.2s}
+    .nav-blur{backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+    .badge{display:inline-flex;align-items:center;padding:2px 10px;border-radius:999px;font-size:.75rem;font-weight:500;transition:all .2s ease}.badge:hover{transform:scale(1.05)}
+    .search-overlay{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.5);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:flex;align-items:flex-start;justify-content:center;padding-top:15vh}
+    .search-box{width:90%;max-width:540px;border-radius:20px;overflow:hidden}
+    .flashcard-overlay{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:16px}
+    .flashcard{perspective:1000px;width:100%;max-width:420px;min-height:320px;cursor:pointer}
+    .flashcard-inner{position:relative;width:100%;height:100%;min-height:320px;transition:transform .6s cubic-bezier(.4,0,.2,1);transform-style:preserve-3d}
+    .flashcard-inner.flipped{transform:rotateY(180deg)}
+    .flashcard-face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px 24px}
+    .flashcard-back{transform:rotateY(180deg)}
+    .section-dot{width:8px;height:8px;border-radius:50%;transition:all .3s ease}.section-dot.active{width:24px;border-radius:4px}
+    .tip{position:relative}.tip::after{content:attr(data-tip);position:absolute;bottom:100%;left:50%;transform:translateX(-50%) translateY(4px);padding:4px 10px;border-radius:8px;font-size:11px;white-space:nowrap;opacity:0;pointer-events:none;transition:all .2s ease;z-index:60;background:rgba(0,0,0,.75);color:#fff}.tip:hover::after{opacity:1;transform:translateX(-50%) translateY(-4px)}
+    .kbd{display:inline-flex;align-items:center;padding:1px 6px;border-radius:4px;font-size:10px;font-family:'Inter',monospace;border:1px solid rgba(0,0,0,.1)}.dark .kbd{border-color:rgba(255,255,255,.1);background:rgba(255,255,255,.05)}
+    .nav-link{position:relative}.nav-link::after{content:'';position:absolute;bottom:-2px;left:50%;width:0;height:2px;background:#6366f1;border-radius:1px;transition:all .3s ease;transform:translateX(-50%)}.nav-link.active::after{width:100%}
+    @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}.fade-section{opacity:1;transform:none}}
+    *:focus-visible{outline:2px solid #6366f1;outline-offset:2px;border-radius:4px}
+    @supports(padding-bottom:env(safe-area-inset-bottom)){.safe-bottom{padding-bottom:env(safe-area-inset-bottom)}}
+  </style>
+</head>
+<body class="min-h-screen bg-surface-50 dark:bg-surface-950 text-zinc-800 dark:text-zinc-200 transition-colors duration-500">
+  <div id="progress-bar" :style="`width:${scrollProgress}%`"></div>
+  <canvas id="particles"></canvas>
+
+  <!-- SEARCH -->
+  <template x-if="searchOpen">
+    <div class="search-overlay" @click.self="searchOpen=false" @keydown.escape.window="searchOpen=false" x-transition>
+      <div class="search-box bg-white dark:bg-zinc-900 shadow-2xl border border-zinc-200 dark:border-zinc-700" @click.stop>
+        <div class="flex items-center gap-3 px-5 py-4 border-b border-zinc-100 dark:border-zinc-800">
+          <svg class="w-5 h-5 text-zinc-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+          <input x-ref="searchInput" x-model="searchQuery" type="text" placeholder="搜索知识点…" class="flex-1 bg-transparent outline-none text-sm placeholder:text-zinc-400">
+          <span class="kbd text-zinc-400">ESC</span>
+        </div>
+        <div class="max-h-[50vh] overflow-y-auto p-2">
+          <template x-if="searchQuery.length===0">
+            <div class="p-4 text-center text-sm text-zinc-400">
+              <p>输入关键词搜索全书知识点</p>
+              <div class="mt-3 flex flex-wrap justify-center gap-1.5">
+                <template x-for="w in ['反馈','杠杆','目标','陷阱','存量','延迟','范式','自组织']" :key="w">
+                  <button @click="searchQuery=w" class="text-xs px-2.5 py-1 rounded-full bg-zinc-100 dark:bg-zinc-800 hover:bg-accent/10 hover:text-accent transition" x-text="w"></button>
+                </template>
+              </div>
+            </div>
+          </template>
+          <template x-if="searchQuery.length>0&&filteredResults.length===0"><div class="p-6 text-center text-sm text-zinc-400">未找到相关知识点</div></template>
+          <template x-for="item in filteredResults" :key="item.id">
+            <button @click="jumpTo(item.anchor);searchOpen=false" class="w-full text-left p-3 rounded-xl hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition flex items-start gap-3">
+              <span class="text-lg flex-shrink-0 mt-0.5" x-text="item.icon"></span>
+              <div class="min-w-0"><p class="text-sm font-semibold truncate" x-text="item.title"></p><p class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5 line-clamp-2" x-text="item.desc"></p><span class="inline-block mt-1 text-[10px] px-2 py-0.5 rounded-full bg-accent/10 text-accent" x-text="item.section"></span></div>
+            </button>
+          </template>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <!-- FLASHCARD -->
+  <template x-if="flashcardMode">
+    <div class="flashcard-overlay bg-zinc-900/80 backdrop-blur-xl" @keydown.escape.window="flashcardMode=false" @keydown.left.window="prevCard()" @keydown.right.window="nextCard()" @keydown.space.window.prevent="cardFlipped=!cardFlipped">
+      <div class="w-full max-w-lg flex flex-col items-center gap-4">
+        <div class="flex items-center justify-between w-full px-2">
+          <span class="text-sm font-medium text-white"><span x-text="currentCardIndex+1"></span> / <span x-text="flashcards.length"></span></span>
+          <div class="flex items-center gap-2">
+            <span class="text-xs text-white/50 hidden sm:inline">← → 切换 · 空格翻转</span>
+            <button @click="flashcardMode=false" class="w-8 h-8 rounded-full bg-white/15 flex items-center justify-center text-white hover:bg-white/25 transition text-sm">✕</button>
+          </div>
+        </div>
+        <div class="w-full h-1.5 bg-white/10 rounded-full overflow-hidden"><div class="h-full bg-accent rounded-full transition-all duration-300" :style="`width:${((currentCardIndex+1)/flashcards.length)*100}%`"></div></div>
+        <div class="flashcard" @click="cardFlipped=!cardFlipped">
+          <div class="flashcard-inner" :class="cardFlipped&&'flipped'">
+            <div class="flashcard-face bg-white shadow-2xl shadow-black/20 border border-zinc-100">
+              <span class="text-4xl mb-5" x-text="flashcards[currentCardIndex]?.icon"></span>
+              <p class="text-lg font-bold text-zinc-900 text-center leading-relaxed" x-text="flashcards[currentCardIndex]?.q"></p>
+              <p class="mt-5 text-xs text-zinc-400 font-medium">👆 点击翻转查看答案</p>
+            </div>
+            <div class="flashcard-back flashcard-face bg-indigo-50 shadow-2xl shadow-black/20 border border-indigo-200">
+              <p class="text-sm font-bold text-indigo-600 mb-3" x-text="flashcards[currentCardIndex]?.title"></p>
+              <p class="text-base text-center font-medium leading-relaxed text-zinc-800" x-text="flashcards[currentCardIndex]?.a"></p>
+              <template x-if="flashcards[currentCardIndex]?.example"><p class="mt-4 text-xs text-zinc-500 text-center leading-relaxed px-2" x-text="'💡 '+flashcards[currentCardIndex]?.example"></p></template>
+            </div>
+          </div>
+        </div>
+        <div class="flex items-center gap-4 mt-2">
+          <button @click="prevCard()" class="w-12 h-12 rounded-full bg-white/15 flex items-center justify-center text-white hover:bg-white/25 transition text-lg font-medium" :class="currentCardIndex===0&&'opacity-30 pointer-events-none'">←</button>
+          <button @click="shuffleCards()" class="px-5 py-2.5 rounded-full bg-white/15 text-white text-xs font-medium hover:bg-white/25 transition">🔀 随机</button>
+          <button @click="nextCard()" class="w-12 h-12 rounded-full bg-white/15 flex items-center justify-center text-white hover:bg-white/25 transition text-lg font-medium" :class="currentCardIndex===flashcards.length-1&&'opacity-30 pointer-events-none'">→</button>
+        </div>
+        <p class="text-[10px] text-white/30 sm:hidden">← 左右滑动切换 →</p>
+      </div>
+    </div>
+  </template>
+
+  <!-- NAV -->
+  <nav class="fixed top-0 left-0 right-0 z-50 nav-blur bg-white/70 dark:bg-surface-950/70 border-b border-zinc-200/50 dark:border-white/5" :class="scrollY>50&&'shadow-sm dark:shadow-none'">
+    <div class="max-w-5xl mx-auto px-4 h-14 flex items-center justify-between">
+      <span class="text-sm font-semibold tracking-tight">📐 系统之美</span>
+      <div class="hidden md:flex items-center gap-1 text-xs">
+        <template x-for="s in sections" :key="s.id"><a :href="'#'+s.id" class="nav-link px-2.5 py-1.5 rounded-lg hover:bg-zinc-100 dark:hover:bg-white/5 transition text-zinc-500 dark:text-zinc-400" :class="activeSection===s.id&&'active text-accent'" x-text="s.label"></a></template>
+      </div>
+      <div class="flex items-center gap-2">
+        <button @click="searchOpen=true;$nextTick(()=>$refs.searchInput?.focus())" class="tip flex items-center gap-1.5 h-8 px-3 rounded-full bg-zinc-100 dark:bg-white/5 hover:bg-zinc-200 dark:hover:bg-white/10 transition text-xs text-zinc-500 dark:text-zinc-400" data-tip="搜索知识点">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+          <span class="hidden sm:inline">搜索</span><span class="kbd hidden sm:inline">⌘K</span>
+        </button>
+        <button @click="flashcardMode=true;cardFlipped=false" class="tip h-8 px-3 rounded-full bg-accent/10 text-accent hover:bg-accent/20 transition text-xs font-medium" data-tip="卡片记忆模式">🧠 记忆</button>
+        <button @click="dark=!dark" class="w-8 h-8 rounded-full flex items-center justify-center hover:bg-zinc-100 dark:hover:bg-white/10 transition" aria-label="切换深色模式"><span x-show="dark" class="text-sm">☀️</span><span x-show="!dark" class="text-sm">🌙</span></button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- SIDE DOTS -->
+  <div class="fixed right-4 top-1/2 -translate-y-1/2 z-40 hidden lg:flex flex-col gap-2">
+    <template x-for="s in sections" :key="s.id"><a :href="'#'+s.id" class="tip section-dot" :class="activeSection===s.id?'active bg-accent':'bg-zinc-300 dark:bg-zinc-600 hover:bg-accent/50'" :data-tip="s.label"></a></template>
+  </div>
+
+  <main class="relative z-10 pt-14">
+    <!-- HERO -->
+    <section id="hero" class="px-4 pt-16 pb-20 sm:pt-24 sm:pb-28 text-center fade-section">
+      <div class="max-w-3xl mx-auto">
+        <p class="text-xs sm:text-sm font-medium text-accent tracking-widest uppercase mb-6">Thinking in Systems · Donella H. Meadows</p>
+        <h1 class="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-tight font-display">《系统之美》<br><span class="text-accent">3分钟认知地图</span></h1>
+        <p class="mt-6 text-base sm:text-lg text-zinc-500 dark:text-zinc-400 font-light leading-relaxed">看见系统 → 诊断系统 → 改造系统 → 与系统共舞</p>
+        <div class="mt-10 inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-amber-50 dark:bg-amber-900/20 border border-amber-200/60 dark:border-amber-700/30">
+          <span class="text-amber-600 dark:text-amber-400 text-sm">🌊</span>
+          <span class="text-sm font-medium text-amber-700 dark:text-amber-300">不要追逐浪花，要理解潮汐</span>
+        </div>
+        <div class="mt-8 flex flex-wrap justify-center gap-2">
+          <a href="#framework" class="badge bg-accent/10 text-accent">核心框架</a><a href="#cognition" class="badge bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400">系统认知</a><a href="#dynamics" class="badge bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400">运行模块</a><a href="#traps" class="badge bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400">八大陷阱</a><a href="#leverage" class="badge bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400">杠杆点</a><a href="#quick-call" class="badge bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400">30秒调用</a>
+        </div>
+        <div class="mt-6 flex justify-center gap-3">
+          <button @click="flashcardMode=true;cardFlipped=false" class="text-xs px-4 py-2 rounded-full bg-accent text-white hover:bg-accent-dark transition font-medium shadow-lg shadow-accent/20">🧠 开始记忆卡片</button>
+          <button @click="searchOpen=true;$nextTick(()=>$refs.searchInput?.focus())" class="text-xs px-4 py-2 rounded-full bg-zinc-100 dark:bg-white/10 hover:bg-zinc-200 dark:hover:bg-white/15 transition font-medium">🔍 搜索知识点</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- FRAMEWORK -->
+    <section id="framework" class="px-4 pb-20 fade-section" x-data="{active:null}">
+      <div class="max-w-5xl mx-auto">
+        <h2 class="text-xl sm:text-2xl font-bold text-center mb-3">全书核心框架</h2>
+        <p class="text-center text-sm text-zinc-500 dark:text-zinc-400 mb-10">四步闭环 · 医生模型 · 点击展开详情</p>
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          <button @click="active=active===1?null:1" class="card card-light card-hover p-5 sm:p-6 text-left w-full stagger-child" :class="active===1&&'ring-2 ring-accent'">
+            <div class="text-2xl sm:text-3xl mb-3">👁️</div><div class="text-xs font-semibold text-accent mb-1">STEP 1 · 认知层</div><div class="text-base sm:text-lg font-bold mb-1">看见系统</div><p class="text-xs text-zinc-500 dark:text-zinc-400">系统是什么？</p><div class="mt-3 text-[10px] text-zinc-400 dark:text-zinc-500">🩺 看体检报告</div>
+            <div class="expand-content mt-3" :class="active===1&&'open'"><div class="pt-3 border-t border-zinc-200/50 dark:border-white/5 text-xs text-zinc-600 dark:text-zinc-300 space-y-2"><p><strong>核心公式：</strong>系统 = 要素 + 连接 + 目标</p><p><strong>理解运行：</strong>存量 + 流量 + 反馈 + 延迟</p><p><strong>联想：</strong>先看体检报告，了解身体各项指标</p></div></div>
+          </button>
+          <button @click="active=active===2?null:2" class="card card-light card-hover p-5 sm:p-6 text-left w-full stagger-child" :class="active===2&&'ring-2 ring-danger'">
+            <div class="text-2xl sm:text-3xl mb-3">🔬</div><div class="text-xs font-semibold text-red-500 mb-1">STEP 2 · 问题层</div><div class="text-base sm:text-lg font-bold mb-1">诊断系统</div><p class="text-xs text-zinc-500 dark:text-zinc-400">为什么出问题？</p><div class="mt-3 text-[10px] text-zinc-400 dark:text-zinc-500">🩺 诊断病因</div>
+            <div class="expand-content mt-3" :class="active===2&&'open'"><div class="pt-3 border-t border-zinc-200/50 dark:border-white/5 text-xs text-zinc-600 dark:text-zinc-300 space-y-2"><p><strong>6大障碍：</strong>表象迷惑、非线性、边界模糊、限制因素、时间延迟、有限理性</p><p><strong>8大陷阱：</strong>反馈失灵类 · 增强回路失控类 · 系统设计缺陷类</p><p><strong>联想：</strong>找出病因，区分症状和根因</p></div></div>
+          </button>
+          <button @click="active=active===3?null:3" class="card card-light card-hover p-5 sm:p-6 text-left w-full stagger-child" :class="active===3&&'ring-2 ring-success'">
+            <div class="text-2xl sm:text-3xl mb-3">🔧</div><div class="text-xs font-semibold text-emerald-500 mb-1">STEP 3 · 行动层</div><div class="text-base sm:text-lg font-bold mb-1">改造系统</div><p class="text-xs text-zinc-500 dark:text-zinc-400">12大杠杆点</p><div class="mt-3 text-[10px] text-zinc-400 dark:text-zinc-500">🩺 开药/手术</div>
+            <div class="expand-content mt-3" :class="active===3&&'open'"><div class="pt-3 border-t border-zinc-200/50 dark:border-white/5 text-xs text-zinc-600 dark:text-zinc-300 space-y-2"><p><strong>四层杠杆：</strong>数字参数 → 反馈回路 → 系统规则 → 范式转变</p><p><strong>核心思路：</strong>普通人改参数，高手改规则，顶级高手改范式</p></div></div>
+          </button>
+          <button @click="active=active===4?null:4" class="card card-light card-hover p-5 sm:p-6 text-left w-full stagger-child" :class="active===4&&'ring-2 ring-warm'">
+            <div class="text-2xl sm:text-3xl mb-3">🌊</div><div class="text-xs font-semibold text-amber-500 mb-1">STEP 4 · 哲学层</div><div class="text-base sm:text-lg font-bold mb-1">与系统共舞</div><p class="text-xs text-zinc-500 dark:text-zinc-400">15大生存法则</p><div class="mt-3 text-[10px] text-zinc-400 dark:text-zinc-500">🩺 长期健康管理</div>
+            <div class="expand-content mt-3" :class="active===4&&'open'"><div class="pt-3 border-t border-zinc-200/50 dark:border-white/5 text-xs text-zinc-600 dark:text-zinc-300 space-y-2"><p><strong>核心态度：</strong>系统不可控，但可以被设计和重构</p><p><strong>关键法则：</strong>跟上节拍、聆听智慧、保持谦逊、庆祝复杂性</p></div></div>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- COGNITION -->
+    <section id="cognition" class="px-4 pb-20 fade-section" x-data="{tab:'goal'}">
+      <div class="max-w-5xl mx-auto">
+        <h2 class="text-xl sm:text-2xl font-bold text-center mb-2">系统认知层</h2>
+        <p class="text-center text-sm text-zinc-500 dark:text-zinc-400 mb-2">系统 = 要素 + 连接 + 目标（功能）</p>
+        <p class="text-center text-xs text-zinc-400 dark:text-zinc-500 mb-8">重要性排序：<strong>目标 > 连接 > 要素</strong> — 改变要素影响最小，改变目标影响最大</p>
+        <div class="flex justify-center gap-2 mb-8">
+          <button @click="tab='element'" class="px-4 py-2 text-sm rounded-full transition-all duration-300 font-medium" :class="tab==='element'?'bg-zinc-800 dark:bg-white text-white dark:text-zinc-900 shadow-lg':'bg-zinc-100 dark:bg-white/5 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-white/10'">🧩 要素</button>
+          <button @click="tab='connection'" class="px-4 py-2 text-sm rounded-full transition-all duration-300 font-medium" :class="tab==='connection'?'bg-zinc-800 dark:bg-white text-white dark:text-zinc-900 shadow-lg':'bg-zinc-100 dark:bg-white/5 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-white/10'">🔗 连接</button>
+          <button @click="tab='goal'" class="px-4 py-2 text-sm rounded-full transition-all duration-300 font-medium" :class="tab==='goal'?'bg-zinc-800 dark:bg-white text-white dark:text-zinc-900 shadow-lg':'bg-zinc-100 dark:bg-white/5 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-white/10'">🎯 目标</button>
+        </div>
+        <div x-show="tab==='element'" x-transition.opacity.duration.300ms class="card card-light p-6 sm:p-8 max-w-2xl mx-auto"><div class="flex items-center gap-3 mb-4"><span class="text-3xl">🧩</span><div><h3 class="font-bold text-lg">要素</h3><span class="badge bg-zinc-100 dark:bg-white/5 text-zinc-500 dark:text-zinc-400 text-[10px]">最容易看见，但最不重要</span></div></div><p class="text-sm text-zinc-600 dark:text-zinc-300 mb-4"><strong>书中原话：</strong>"只要不触动系统的内在连接和总目标，即使替换掉所有的要素，系统也会保持不变。"</p><div class="space-y-3 text-sm"><div class="p-3 rounded-xl bg-zinc-50 dark:bg-white/5"><p class="text-xs font-semibold text-zinc-400 dark:text-zinc-500 mb-1">🌍 书中案例</p><p class="text-zinc-600 dark:text-zinc-300">即使更换了一支足球队中的所有队员，它仍是一支球队；大学中的学生每年都在流动，但它仍是一所大学。</p></div><div class="p-3 rounded-xl bg-accent/5 dark:bg-accent/10"><p class="text-xs font-semibold text-accent mb-1">💼 工作联想（智能硬件 PM）</p><p class="text-zinc-600 dark:text-zinc-300">工程师、APP、芯片、用户 — 这些是零件。换一个工程师，系统不会根本改变。</p></div></div></div>
+        <div x-show="tab==='connection'" x-transition.opacity.duration.300ms class="card card-light p-6 sm:p-8 max-w-2xl mx-auto"><div class="flex items-center gap-3 mb-4"><span class="text-3xl">🔗</span><div><h3 class="font-bold text-lg">连接</h3><span class="badge bg-amber-100 dark:bg-amber-900/20 text-amber-600 dark:text-amber-400 text-[10px]">改变连接 = 改变系统行为</span></div></div><p class="text-sm text-zinc-600 dark:text-zinc-300 mb-4"><strong>书中原话：</strong>"系统中的很多连接是通过信息流进行运作的。信息使系统整合在一起，并对系统的运作产生重要影响。"</p><div class="space-y-3 text-sm"><div class="p-3 rounded-xl bg-zinc-50 dark:bg-white/5"><p class="text-xs font-semibold text-zinc-400 dark:text-zinc-500 mb-1">🌍 书中案例</p><p class="text-zinc-600 dark:text-zinc-300">如果改变足球比赛的规则，我们会看到一种全新的比赛；如果让学生给教授打分而不是教授给学生打分，那就不再是大学了。</p></div><div class="p-3 rounded-xl bg-accent/5 dark:bg-accent/10"><p class="text-xs font-semibold text-accent mb-1">💼 工作联想（智能硬件 PM）</p><p class="text-zinc-600 dark:text-zinc-300">产品流程、数据流、BLE/BT 双连接架构 — TicNote 配对问题的本质是<strong>连接问题</strong>。</p></div></div></div>
+        <div x-show="tab==='goal'" x-transition.opacity.duration.300ms class="card card-light p-6 sm:p-8 max-w-2xl mx-auto"><div class="flex items-center gap-3 mb-4"><span class="text-3xl">🎯</span><div><h3 class="font-bold text-lg">目标（功能）</h3><span class="badge bg-red-100 dark:bg-red-900/20 text-red-600 dark:text-red-400 text-[10px]">最不明显，但最关键</span></div></div><p class="text-sm text-zinc-600 dark:text-zinc-300 mb-4"><strong>书中原话：</strong>"系统中最不明显的部分是它的功能或目标，而这常常是系统行为最关键的决定因素。必须通过实际行为来推断系统的目标，而不能只看表面的言辞。"</p><div class="space-y-3 text-sm"><div class="p-3 rounded-xl bg-zinc-50 dark:bg-white/5"><p class="text-xs font-semibold text-zinc-400 dark:text-zinc-500 mb-1">🌍 书中案例</p><p class="text-zinc-600 dark:text-zinc-300">如果一个政府宣称要保护环境，却只为此拨付了很少量的资金，那么政府的实际目的并非保护环境。</p></div><div class="p-3 rounded-xl bg-accent/5 dark:bg-accent/10"><p class="text-xs font-semibold text-accent mb-1">💼 工作联想（智能硬件 PM）</p><p class="text-zinc-600 dark:text-zinc-300">TicNote 的目标不是做硬件，而是 <strong>帮用户完成信息采集 → 转写 → 输出价值</strong>。</p></div></div></div>
+      </div>
+    </section>
+
+    <!-- DYNAMICS -->
+    <section id="dynamics" class="px-4 pb-20 fade-section">
+      <div class="max-w-5xl mx-auto">
+        <h2 class="text-xl sm:text-2xl font-bold text-center mb-2">系统运行模块</h2>
+        <p class="text-center text-sm text-zinc-500 dark:text-zinc-400 mb-10">存量 + 流量 + 反馈 + 延迟 = 系统的动态引擎</p>
+        <!-- Bathtub -->
+        <div class="card card-light card-hover p-6 sm:p-8 max-w-3xl mx-auto mb-6">
+          <p class="text-xs font-semibold text-blue-500 mb-2">🛁 浴缸模型 — 理解所有系统动态的钥匙</p>
+          <p class="text-xs text-zinc-500 dark:text-zinc-400 mb-4">书中说："如果你能理解存量和流量的动态特性，你就能更好地理解复杂系统的行为。"浴缸是全书最核心的比喻——<strong>所有复杂系统都可以拆解为浴缸的组合</strong>。</p>
+          <div class="relative bg-gradient-to-b from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-900/10 rounded-2xl p-6 sm:p-8 overflow-hidden">
+            <div class="flex items-center justify-between mb-6">
+              <div class="text-center"><div class="text-2xl mb-1">🚰</div><p class="text-xs font-semibold text-blue-600 dark:text-blue-400">流入</p><p class="text-[10px] text-zinc-500 dark:text-zinc-400 mt-0.5">新增用户 / 收入</p></div>
+              <div class="flex-1 mx-4 relative h-2 bg-blue-200/50 dark:bg-blue-700/30 rounded-full overflow-hidden"><div class="flow-dot absolute top-0 left-0 w-6 h-2 bg-blue-400 dark:bg-blue-500 rounded-full"></div></div>
+              <div class="text-center"><div class="text-2xl mb-1">🔽</div><p class="text-xs font-semibold text-blue-600 dark:text-blue-400">流出</p><p class="text-[10px] text-zinc-500 dark:text-zinc-400 mt-0.5">流失用户 / 支出</p></div>
+            </div>
+            <div class="water-anim bg-gradient-to-t from-blue-400/40 to-blue-300/20 dark:from-blue-500/30 dark:to-blue-400/10 rounded-xl p-4 text-center">
+              <p class="text-sm font-bold text-blue-700 dark:text-blue-300">🌊 存量 (Stock) — 浴缸里的水</p>
+              <p class="text-xs text-blue-600/70 dark:text-blue-400/70 mt-1">你在任何时刻都能观察到的系统状态</p>
+            </div>
+          </div>
+        </div>
+        <!-- 4 elements explained clearly -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-3xl mx-auto">
+          <div class="card card-light card-hover p-5 stagger-child"><div class="flex items-center gap-2 mb-2"><span class="text-xl">📦</span><h4 class="font-bold text-sm">存量 — 看现状</h4></div><p class="text-xs text-zinc-600 dark:text-zinc-300 mb-2">浴缸里此刻有多少水。用户数、现金流、库存量、健康程度…都是存量。</p><p class="text-[11px] text-zinc-500 dark:text-zinc-400"><strong>关键特性：</strong>存量变化缓慢，这既是系统稳定性的来源（不会一夜崩溃），也是问题的来源（改变需要时间）。</p></div>
+          <div class="card card-light card-hover p-5 stagger-child"><div class="flex items-center gap-2 mb-2"><span class="text-xl">💧</span><h4 class="font-bold text-sm">流量 — 看变化</h4></div><p class="text-xs text-zinc-600 dark:text-zinc-300 mb-2">水龙头开多大、下水口排多快。新增用户 vs 流失用户。</p><p class="text-[11px] text-zinc-500 dark:text-zinc-400"><strong>关键洞见：</strong>要让浴缸水位上升，不只是开大水龙头，还可以堵住下水口。节流和开源同样重要。</p></div>
+          <div class="card card-light card-hover p-5 stagger-child"><div class="flex items-center gap-2 mb-2"><span class="text-xl">🔄</span><h4 class="font-bold text-sm">反馈 — 看循环</h4></div><p class="text-xs text-zinc-600 dark:text-zinc-300 mb-2">「存量的变化反过来影响流量」就形成反馈回路。两种类型：</p><div class="text-[11px] text-zinc-600 dark:text-zinc-300 space-y-2"><div class="p-2 rounded-lg bg-emerald-50 dark:bg-emerald-900/10"><p><span class="text-emerald-500 font-bold">调节回路 B</span> — 自动纠偏，让系统趋向稳定</p><p class="text-zinc-500 dark:text-zinc-400 mt-0.5">水太热→你关小水龙头。体温偏高→身体出汗降温。空调温控器。</p></div><div class="p-2 rounded-lg bg-red-50 dark:bg-red-900/10"><p><span class="text-red-500 font-bold">增强回路 R</span> — 自我放大，滚雪球效应</p><p class="text-zinc-500 dark:text-zinc-400 mt-0.5">存款越多→利息越多→存款更多。口碑越好→用户越多→口碑更好。也可能是恶性循环：越穷→越没资源→更穷。</p></div></div></div>
+          <div class="card card-light card-hover p-5 stagger-child"><div class="flex items-center gap-2 mb-2"><span class="text-xl">⏳</span><h4 class="font-bold text-sm">延迟 — 看坑点</h4></div><p class="text-xs text-zinc-600 dark:text-zinc-300 mb-2">做了决策到看到效果之间的时间差。<strong>这是系统中最容易让人犯错的地方。</strong></p><p class="text-[11px] text-zinc-500 dark:text-zinc-400 mb-2"><strong>为什么叫"坑点"：</strong>因为延迟会导致你「矫枉过正」或「反应过慢」。</p><div class="text-[11px] p-2 rounded-lg bg-amber-50 dark:bg-amber-900/10 text-zinc-600 dark:text-zinc-300"><p>🚿 洗澡调水温——你拧了热水阀，水还是凉的（延迟），你又拧大→突然烫了（矫枉过正）。</p><p class="mt-1">📱 产品迭代——改了功能，3个月后才看到数据变化。很多人等不及就又改了，结果永远在折腾。</p></div></div>
+        </div>
+        <!-- Why bathtub matters -->
+        <div class="mt-6 max-w-3xl mx-auto card card-light p-5">
+          <p class="text-xs font-semibold text-accent mb-2">🎯 浴缸模型有什么用？</p>
+          <div class="text-xs text-zinc-600 dark:text-zinc-300 space-y-1.5">
+            <p>1️⃣ <strong>看到变化的本质：</strong>任何系统的变化都是「流入量 vs 流出量」的博弈，不是凭空发生的。</p>
+            <p>2️⃣ <strong>理解为什么改变慢：</strong>存量像大浴缸，即使拼命开水龙头也需要时间灌满，所以不要拔苗助长。</p>
+            <p>3️⃣ <strong>发现隐藏的杠杆：</strong>大多数人只盯着流入量（赚更多），忽略流出量（减少浪费）。</p>
+            <p>4️⃣ <strong>拆解任何复杂问题：</strong>公司增长、人口变化、气候变暖、技术债务…都可以画成浴缸图来分析。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TRAPS -->
+    <section id="traps" class="px-4 pb-20 fade-section" x-data="{t:null}">
+      <div class="max-w-5xl mx-auto">
+        <h2 class="text-xl sm:text-2xl font-bold text-center mb-2">八大系统陷阱</h2>
+        <p class="text-center text-sm text-zinc-500 dark:text-zinc-400 mb-2">常见的让系统出问题的结构模式（基模）</p>
+        <p class="text-center text-xs text-zinc-400 dark:text-zinc-500 mb-4">新分类依据：按照<strong>反馈回路的病变类型</strong>划分</p>
+        <!-- Classification logic -->
+        <div class="max-w-3xl mx-auto mb-8 card card-light p-5">
+          <p class="text-xs font-semibold text-accent mb-3">📐 分类逻辑说明</p>
+          <div class="text-xs text-zinc-600 dark:text-zinc-300 space-y-2">
+            <p>书中的8个陷阱，本质上都是<strong>反馈回路出了问题</strong>。按照「哪种回路出了什么问题」来分类最符合系统思维：</p>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-2">
+              <div class="p-2 rounded-lg bg-blue-50 dark:bg-blue-900/10 text-center"><p class="font-semibold text-blue-600 dark:text-blue-400 text-[11px]">🔇 调节回路失灵</p><p class="text-[10px] text-zinc-500 mt-1">该纠偏的没纠偏</p></div>
+              <div class="p-2 rounded-lg bg-red-50 dark:bg-red-900/10 text-center"><p class="font-semibold text-red-600 dark:text-red-400 text-[11px]">📈 增强回路失控</p><p class="text-[10px] text-zinc-500 mt-1">该刹车的刹不住</p></div>
+              <div class="p-2 rounded-lg bg-amber-50 dark:bg-amber-900/10 text-center"><p class="font-semibold text-amber-600 dark:text-amber-400 text-[11px]">⚙️ 系统设计缺陷</p><p class="text-[10px] text-zinc-500 mt-1">规则/目标本身有问题</p></div>
+            </div>
+          </div>
+        </div>
+        <div class="grid gap-6 max-w-3xl mx-auto">
+          <!-- GROUP 1: 调节回路失灵 -->
+          <div>
+            <div class="flex items-center gap-2 mb-3"><span class="w-8 h-8 rounded-full bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center text-sm">🔇</span><h3 class="font-bold text-sm text-blue-600 dark:text-blue-400">调节回路失灵 — 该纠偏的没纠偏</h3></div>
+            <div class="space-y-2">
+              <div class="card card-light"><button @click="t=t===1?null:1" class="w-full flex items-center justify-between p-4 text-left active:bg-zinc-50 dark:active:bg-white/5 transition"><div class="flex-1 min-w-0"><div class="flex items-center gap-2"><span class="text-xs font-mono text-zinc-400">01</span><span class="text-sm font-semibold">政策阻力</span></div><p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">多方目标冲突 → 调节回路互相抵消 → 谁都拉不动</p></div><svg class="w-4 h-4 text-zinc-400 transition-transform duration-300 flex-shrink-0 ml-2" :class="t===1&&'rotate-180'" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg></button><div class="expand-content" :class="t===1&&'open'"><div class="px-4 pb-4 text-xs space-y-2 border-t border-zinc-100 dark:border-white/5 pt-3 text-zinc-700 dark:text-zinc-300"><p>📖 <strong>书中定义：</strong>系统中多个参与者有不同的目标，每方都拉向自己的方向，结果谁也拉不动，系统卡在所有人都不满意的状态。</p><p>🌍 <strong>书中案例：</strong>毒品问题——吸毒者想要毒品、执法者想禁毒、贩毒者想稳价、居民想安全，各方较劲，问题持续几十年。</p><p>💡 <strong>对策：</strong>不要压制，而是找到各方共同的更高目标。瑞典人口政策：不强制生育，而是让每个孩子都被渴望和珍视。</p><p>💼 <strong>工作映射：</strong>老板要利润、PM要体验、研发要稳定、销售要签单 → 找到共同目标：为用户创造可衡量的价值。</p></div></div></div>
+              <div class="card card-light"><button @click="t=t===2?null:2" class="w-full flex items-center justify-between p-4 text-left active:bg-zinc-50 dark:active:bg-white/5 transition"><div class="flex-1 min-w-0"><div class="flex items-center gap-2"><span class="text-xs font-mono text-zinc-400">02</span><span class="text-sm font-semibold">公地悲剧</span></div><p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">共享资源的反馈缺失 → 每个人理性使用 → 集体毁灭</p></div><svg class="w-4 h-4 text-zinc-400 transition-transform duration-300 flex-shrink-0 ml-2" :class="t===2&&'rotate-180'" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg></button><div class="expand-content" :class="t===2&&'open'"><div class="px-4 pb-4 text-xs space-y-2 border-t border-zinc-100 dark:border-white/5 pt-3 text-zinc-700 dark:text-zinc-300"><p>📖 <strong>书中定义：</strong>每个使用者直接获利，但过度使用的成本由所有人分担。资源状况和个人使用之间的反馈关联非常弱。</p><p>🌍 <strong>书中案例：</strong>牧民都增加牲畜（我少养一头也没用），最终草场退化。过度捕鱼→渔场枯竭。</p><p>💡 <strong>三种对策：</strong>①教育劝诫 ②资源私有化 ③达成共识，强制执行（如交通信号灯、碳排放配额）。</p><p>💼 <strong>工作映射：</strong>技术债无人治理 → 共享代码库越来越烂 → 需要建立"代码质量"的反馈回路。</p></div></div></div>
+              <div class="card card-light"><button @click="t=t===3?null:3" class="w-full flex items-center justify-between p-4 text-left active:bg-zinc-50 dark:active:bg-white/5 transition"><div class="flex-1 min-w-0"><div class="flex items-center gap-2"><span class="text-xs font-mono text-zinc-400">03</span><span class="text-sm font-semibold">转嫁负担（上瘾）</span></div><p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">外部干预掩盖症状 → 系统自我调节能力萎缩 → 越来越依赖</p></div><svg class="w-4 h-4 text-zinc-400 transition-transform duration-300 flex-shrink-0 ml-2" :class="t===3&&'rotate-180'" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg></button><div class="expand-content" :class="t===3&&'open'"><div class="px-4 pb-4 text-xs space-y-2 border-t border-zinc-100 dark:border-white/5 pt-3 text-zinc-700 dark:text-zinc-300"><p>📖 <strong>书中定义：</strong>用快速见效但不治本的方案缓解症状，系统自身的修复能力因不被使用而退化。干预越多→自愈越弱→需要更多干预。</p><p>🌍 <strong>书中案例：</strong>杀虫剂杀死害虫也杀死天敌→天然控制回路被削弱→需要更多杀虫剂。咖啡因提神→不补充真正的能量→更疲劳→需要更多咖啡因。</p><p>💡 <strong>对策：</strong>恢复系统自身解决问题的能力，然后抽身退出。帮系统改进自身，而不是接管系统。</p><p>💼 <strong>工作映射：</strong>供应链甩锅：芯片厂→方案商→App→PM，每层都在转嫁负担而不解决根因。</p></div></div></div>
+            </div>
+          </div>
+          <!-- GROUP 2: 增强回路失控 -->
+          <div>
+            <div class="flex items-center gap-2 mb-3"><span class="w-8 h-8 rounded-full bg-red-100 dark:bg-red-900/30 flex items-center justify-center text-sm">📈</span><h3 class="font-bold text-sm text-red-600 dark:text-red-400">增强回路失控 — 该刹车的刹不住</h3></div>
+            <div class="space-y-2">
+              <div class="card card-light"><button @click="t=t===4?null:4" class="w-full flex items-center justify-between p-4 text-left active:bg-zinc-50 dark:active:bg-white/5 transition"><div class="flex-1 min-w-0"><div class="flex items-center gap-2"><span class="text-xs font-mono text-zinc-400">04</span><span class="text-sm font-semibold">竞争升级</span></div><p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">对抗性增强回路 → 以指数级速度恶化 → 一方倒下或两败俱伤</p></div><svg class="w-4 h-4 text-zinc-400 transition-transform duration-300 flex-shrink-0 ml-2" :class="t===4&&'rotate-180'" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg></button><div class="expand-content" :class="t===4&&'open'"><div class="px-4 pb-4 text-xs space-y-2 border-t border-zinc-100 dark:border-white/5 pt-3 text-zinc-700 dark:text-zinc-300"><p>📖 <strong>核心结构：</strong>每方的目标都是"比对方强一点"（相对目标），形成自我放大的增强回路。</p><p>🌍 <strong>书中案例：</strong>军备竞赛、价格战、广告战、小孩打架越打越狠。</p><p>💡 <strong>对策：</strong>单方面让步（需要勇气）或谈判引入调节回路（如裁军协议、行业规范）。</p></div></div></div>
+              <div class="card card-light"><button @click="t=t===5?null:5" class="w-full flex items-center justify-between p-4 text-left active:bg-zinc-50 dark:active:bg-white/5 transition"><div class="flex-1 min-w-0"><div class="flex items-center gap-2"><span class="text-xs font-mono text-zinc-400">05</span><span class="text-sm font-semibold">富者愈富</span></div><p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">积累性增强回路 → 赢家持续强化优势 → 通吃或垄断</p></div><svg class="w-4 h-4 text-zinc-400 transition-transform duration-300 flex-shrink-0 ml-2" :class="t===5&&'rotate-180'" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg></button><div class="expand-content" :class="t===5&&'open'"><div class="px-4 pb-4 text-xs space-y-2 border-t border-zinc-100 dark:border-white/5 pt-3 text-zinc-700 dark:text-zinc-300"><p>📖 <strong>核心结构：</strong>也叫"竞争排斥法则"。赢家获得更多资源→更大优势→更多资源。</p><p>🌍 <strong>书中案例：</strong>大富翁游戏、平台流量向头部集中、资本积累导致公司数量下降规模扩大。</p><p>💡 <strong>对策：</strong>多元化、反垄断法、定期校正竞技场（累进税、遗产税、公共教育）。</p></div></div></div>
+              <div class="card card-light"><button @click="t=t===6?null:6" class="w-full flex items-center justify-between p-4 text-left active:bg-zinc-50 dark:active:bg-white/5 transition"><div class="flex-1 min-w-0"><div class="flex items-center gap-2"><span class="text-xs font-mono text-zinc-400">06</span><span class="text-sm font-semibold">目标侵蚀</span></div><p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">下行增强回路 → 标准不断降低 → 温水煮青蛙</p></div><svg class="w-4 h-4 text-zinc-400 transition-transform duration-300 flex-shrink-0 ml-2" :class="t===6&&'rotate-180'" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg></button><div class="expand-content" :class="t===6&&'open'"><div class="px-4 pb-4 text-xs space-y-2 border-t border-zinc-100 dark:border-white/5 pt-3 text-zinc-700 dark:text-zinc-300"><p>📖 <strong>核心结构：</strong>感知到的状态越差→期望目标跟着降低→差距变小→更少纠正→状态更差。恶性循环。</p><p>🌍 <strong>书中案例：</strong>英国经济持续衰退但"至少不能比去年更差"。慢跑习惯逐渐松懈。</p><p>💡 <strong>对策：</strong>①保持绝对标准，不随环境降低 ②以过去最佳表现为标杆，而不是最差表现。</p></div></div></div>
+            </div>
+          </div>
+          <!-- GROUP 3: 系统设计缺陷 -->
+          <div>
+            <div class="flex items-center gap-2 mb-3"><span class="w-8 h-8 rounded-full bg-amber-100 dark:bg-amber-900/30 flex items-center justify-center text-sm">⚙️</span><h3 class="font-bold text-sm text-amber-600 dark:text-amber-400">系统设计缺陷 — 规则或目标本身有问题</h3></div>
+            <div class="space-y-2">
+              <div class="card card-light"><button @click="t=t===7?null:7" class="w-full flex items-center justify-between p-4 text-left active:bg-zinc-50 dark:active:bg-white/5 transition"><div class="flex-1 min-w-0"><div class="flex items-center gap-2"><span class="text-xs font-mono text-zinc-400">07</span><span class="text-sm font-semibold">规避规则</span></div><p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">表面合规、实质违背 → 系统被扭曲</p></div><svg class="w-4 h-4 text-zinc-400 transition-transform duration-300 flex-shrink-0 ml-2" :class="t===7&&'rotate-180'" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg></button><div class="expand-content" :class="t===7&&'open'"><div class="px-4 pb-4 text-xs space-y-2 border-t border-zinc-100 dark:border-white/5 pt-3 text-zinc-700 dark:text-zinc-300"><p>📖 <strong>书中案例：</strong>土地开发法案限制10英亩以下→大量"刚好10英亩多一点"的项目出现。濒危物种保护法→地主发现濒危物种就偷偷杀掉。</p><p>💡 <strong>对策：</strong>把规避行为看做有用的反馈，修订规则而不是强化执行。好的规则应该让系统自组织地趋向正确方向。</p></div></div></div>
+              <div class="card card-light"><button @click="t=t===8?null:8" class="w-full flex items-center justify-between p-4 text-left active:bg-zinc-50 dark:active:bg-white/5 transition"><div class="flex-1 min-w-0"><div class="flex items-center gap-2"><span class="text-xs font-mono text-zinc-400">08</span><span class="text-sm font-semibold">目标错位</span></div><p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">衡量指标偏差 → 系统忠实地产出错误的结果</p></div><svg class="w-4 h-4 text-zinc-400 transition-transform duration-300 flex-shrink-0 ml-2" :class="t===8&&'rotate-180'" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg></button><div class="expand-content" :class="t===8&&'open'"><div class="px-4 pb-4 text-xs space-y-2 border-t border-zinc-100 dark:border-white/5 pt-3 text-zinc-700 dark:text-zinc-300"><p>📖 <strong>书中核心观点：</strong>"系统有一个可怕的趋势，即只会产出你要求它们产出的结果。"如果指标定错了，系统会完美地优化错误的东西。</p><p>🌍 <strong>书中案例：</strong>用GNP衡量国家福利→交通事故越多GNP越高；用代码行数衡量产出→代码膨胀。</p><p>💡 <strong>对策：</strong>恰当设定目标和指标，反映系统的真正福利。小心不要把努力和结果混淆。</p></div></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- LEVERAGE -->
+    <section id="leverage" class="px-4 pb-20 fade-section" x-data="{openLv:null}">
+      <div class="max-w-5xl mx-auto">
+        <h2 class="text-xl sm:text-2xl font-bold text-center mb-2">12大杠杆点</h2>
+        <p class="text-center text-sm text-zinc-500 dark:text-zinc-400 mb-2">小改动 → 系统行为显著转变的位置</p>
+        <p class="text-center text-xs text-zinc-400 dark:text-zinc-500 mb-8">按"改动的深度"分成 4 层 · 越往下层越有力但越违反直觉</p>
+
+        <!-- Layered classification explanation -->
+        <div class="max-w-3xl mx-auto card card-light p-5 mb-8">
+          <p class="text-xs font-semibold text-accent mb-3">💡 为什么这样分类？（系统思考视角）</p>
+          <p class="text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed mb-3">
+            梅多斯排的 12 项顺序是从表象到本质。从系统思考角度，真正有用的理解是：
+            <span class="font-semibold">你动的是系统的"哪一层"。</span>越靠外只改表现，越靠内改掉系统之所以存在的根基。
+          </p>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
+            <div class="p-2 rounded-lg bg-zinc-50 dark:bg-white/5"><span class="font-bold text-zinc-500">🔩 物质层</span><p class="text-zinc-500 dark:text-zinc-400 mt-0.5">数字/结构 — 改"多少"</p></div>
+            <div class="p-2 rounded-lg bg-blue-50 dark:bg-blue-900/20"><span class="font-bold text-blue-600 dark:text-blue-400">🔄 动力层</span><p class="text-zinc-500 dark:text-zinc-400 mt-0.5">反馈回路 — 改"怎么运转"</p></div>
+            <div class="p-2 rounded-lg bg-emerald-50 dark:bg-emerald-900/20"><span class="font-bold text-emerald-600 dark:text-emerald-400">📜 制度层</span><p class="text-zinc-500 dark:text-zinc-400 mt-0.5">信息/规则 — 改"谁说了算"</p></div>
+            <div class="p-2 rounded-lg bg-purple-50 dark:bg-purple-900/20"><span class="font-bold text-purple-600 dark:text-purple-400">🧠 意图层</span><p class="text-zinc-500 dark:text-zinc-400 mt-0.5">目标/范式 — 改"为什么存在"</p></div>
+          </div>
+          <p class="text-[11px] text-zinc-400 dark:text-zinc-500 mt-3 italic">书中原话："复杂系统的特征之一是违反直觉的，90%的人把注意力放在参数上，却几乎起不到杠杆效应。"</p>
+        </div>
+
+        <!-- 4 Layers (from shallow to deep) -->
+        <div class="max-w-3xl mx-auto space-y-6">
+
+          <!-- Layer 1: Physical -->
+          <div class="card card-light p-5">
+            <div class="flex items-center gap-3 mb-4">
+              <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-zinc-400 to-zinc-500 flex items-center justify-center flex-shrink-0"><span class="text-white text-xs font-black">A</span></div>
+              <div class="flex-1">
+                <h3 class="font-bold text-base">🔩 物质层 · 改"多少"</h3>
+                <p class="text-[11px] text-zinc-500 dark:text-zinc-400">杠杆最弱 · 但最直观 · #12 #11 #10</p>
+              </div>
+              <span class="badge bg-zinc-100 dark:bg-zinc-700/50 text-zinc-500 dark:text-zinc-400 text-[10px]">效力 ★☆☆☆☆</span>
+            </div>
+            <div class="space-y-2">
+              <div class="p-3 rounded-lg bg-zinc-50 dark:bg-white/5">
+                <div class="flex items-baseline gap-2"><span class="text-xs font-black text-zinc-400">#12</span><span class="text-sm font-semibold">数字 / 参数</span></div>
+                <p class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-1">税率、利率、最低工资、预算分配。<span class="text-accent">90%人只调这个，但系统基本结构没变。</span></p>
+              </div>
+              <div class="p-3 rounded-lg bg-zinc-50 dark:bg-white/5">
+                <div class="flex items-baseline gap-2"><span class="text-xs font-black text-zinc-400">#11</span><span class="text-sm font-semibold">缓冲器 · 存量的容量</span></div>
+                <p class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-1">库存、现金储备、湖泊容量。大 → 稳定但僵化；小 → 灵活但易振荡。</p>
+              </div>
+              <div class="p-3 rounded-lg bg-zinc-50 dark:bg-white/5">
+                <div class="flex items-baseline gap-2"><span class="text-xs font-black text-zinc-400">#10</span><span class="text-sm font-semibold">存量—流量结构 · 物理连接</span></div>
+                <p class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-1">道路布局、管道设计、组织架构。杠杆大但<span class="text-accent">极慢极贵</span>，必须一开始就设计好。</p>
+              </div>
+            </div>
+            <p class="text-[11px] text-zinc-400 dark:text-zinc-500 mt-3 italic">📌 共同特点：改的是"实体"，见效直接但作用有限。</p>
+          </div>
+
+          <!-- Layer 2: Dynamics -->
+          <div class="card p-5 border-2 border-blue-200 dark:border-blue-900/30 bg-blue-50/30 dark:bg-blue-900/10">
+            <div class="flex items-center gap-3 mb-4">
+              <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-cyan-500 flex items-center justify-center flex-shrink-0"><span class="text-white text-xs font-black">B</span></div>
+              <div class="flex-1">
+                <h3 class="font-bold text-base">🔄 动力层 · 改"怎么运转"</h3>
+                <p class="text-[11px] text-zinc-500 dark:text-zinc-400">从这里开始进入信息和控制 · #9 #8 #7</p>
+              </div>
+              <span class="badge bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 text-[10px]">效力 ★★★☆☆</span>
+            </div>
+            <div class="space-y-2">
+              <div class="p-3 rounded-lg bg-white/60 dark:bg-white/5">
+                <div class="flex items-baseline gap-2"><span class="text-xs font-black text-blue-500">#9</span><span class="text-sm font-semibold">时间延迟</span></div>
+                <p class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-1">系统振荡的主因。延迟通常不可消除，<span class="text-accent">但"放慢系统增长"可以让其他反馈跟上</span> — 所以梅多斯把"成长速度"排在"延迟长度"之前。</p>
+              </div>
+              <div class="p-3 rounded-lg bg-white/60 dark:bg-white/5">
+                <div class="flex items-baseline gap-2"><span class="text-xs font-black text-blue-500">#8</span><span class="text-sm font-semibold">调节回路 · 负反馈</span></div>
+                <p class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-1">让系统自我纠偏的力量。关键：<span class="text-accent">调节力度必须 ≥ 可能的扰动</span>（否则门一开，温控就失效）。</p>
+              </div>
+              <div class="p-3 rounded-lg bg-white/60 dark:bg-white/5">
+                <div class="flex items-baseline gap-2"><span class="text-xs font-black text-blue-500">#7</span><span class="text-sm font-semibold">增强回路 · 正反馈</span></div>
+                <p class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-1"><span class="text-accent">减慢增强回路，比增大调节回路更有效</span>。限速比提高刹车性能更能防事故。</p>
+              </div>
+            </div>
+            <p class="text-[11px] text-blue-600/80 dark:text-blue-400/80 mt-3 italic">📌 共同特点：改的是"回路"，治一次病能管很久。</p>
+          </div>
+
+          <!-- Layer 3: Institutional -->
+          <div class="card p-5 border-2 border-emerald-200 dark:border-emerald-900/30 bg-emerald-50/30 dark:bg-emerald-900/10">
+            <div class="flex items-center gap-3 mb-4">
+              <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-500 flex items-center justify-center flex-shrink-0"><span class="text-white text-xs font-black">C</span></div>
+              <div class="flex-1">
+                <h3 class="font-bold text-base">📜 制度层 · 改"谁说了算"</h3>
+                <p class="text-[11px] text-zinc-500 dark:text-zinc-400">信息与规则 · 宪法级别的改变 · #6 #5 #4</p>
+              </div>
+              <span class="badge bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 text-[10px]">效力 ★★★★☆</span>
+            </div>
+            <div class="space-y-2">
+              <div class="p-3 rounded-lg bg-white/60 dark:bg-white/5">
+                <div class="flex items-baseline gap-2"><span class="text-xs font-black text-emerald-500">#6</span><span class="text-sm font-semibold">信息流 · 谁能看到什么</span></div>
+                <p class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-1">荷兰电表故事：只是把电表从地下室挪到前厅 → <span class="text-accent">耗电降 30%</span>。不改参数、不改回路，仅仅加了一个反馈。<span class="text-accent">"信息流缺失"是系统最常见的病因。</span></p>
+              </div>
+              <div class="p-3 rounded-lg bg-white/60 dark:bg-white/5">
+                <div class="flex items-baseline gap-2"><span class="text-xs font-black text-emerald-500">#5</span><span class="text-sm font-semibold">系统规则 · 激励/惩罚/约束</span></div>
+                <p class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-1">宪法、税法、游戏规则、KPI 定义。<span class="text-accent">规则 = 谁能做什么 + 做了有什么后果</span>。改规则 = 改变所有玩家的行为逻辑。</p>
+              </div>
+              <div class="p-3 rounded-lg bg-white/60 dark:bg-white/5">
+                <div class="flex items-baseline gap-2"><span class="text-xs font-black text-emerald-500">#4</span><span class="text-sm font-semibold">自组织 · 系统自我进化的能力</span></div>
+                <p class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-1">鼓励多样性、允许实验、容忍失败。<span class="text-accent">消灭多样性是最危险的干预</span>——系统将失去适应新环境的能力。</p>
+              </div>
+            </div>
+            <p class="text-[11px] text-emerald-600/80 dark:text-emerald-400/80 mt-3 italic">📌 共同特点：改的是"游戏规则本身"，一旦改动，所有玩家被迫重新选择策略。</p>
+          </div>
+
+          <!-- Layer 4: Intent -->
+          <div class="card p-5 border-2 border-purple-200 dark:border-purple-900/30 bg-gradient-to-br from-purple-50/40 to-pink-50/40 dark:from-purple-900/10 dark:to-pink-900/10">
+            <div class="flex items-center gap-3 mb-4">
+              <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center flex-shrink-0"><span class="text-white text-xs font-black">D</span></div>
+              <div class="flex-1">
+                <h3 class="font-bold text-base">🧠 意图层 · 改"为什么存在"</h3>
+                <p class="text-[11px] text-zinc-500 dark:text-zinc-400">最高杠杆 · 也最违反直觉 · #3 #2 #1</p>
+              </div>
+              <span class="badge bg-purple-100 dark:bg-purple-900/30 text-purple-600 dark:text-purple-400 text-[10px]">效力 ★★★★★</span>
+            </div>
+            <div class="space-y-2">
+              <div class="p-3 rounded-lg bg-white/60 dark:bg-white/5">
+                <div class="flex items-baseline gap-2"><span class="text-xs font-black text-purple-500">#3</span><span class="text-sm font-semibold">目标 · 系统的目的或功能</span></div>
+                <p class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-1">"为什么所有规则和反馈都朝这个方向运转"。里根改变了"政府的目的" → 40 年美国公共政策被重塑。<span class="text-accent">改目标 = 改整个系统的朝向</span>。</p>
+              </div>
+              <div class="p-3 rounded-lg bg-white/60 dark:bg-white/5">
+                <div class="flex items-baseline gap-2"><span class="text-xs font-black text-purple-500">#2</span><span class="text-sm font-semibold">社会范式 · 底层世界观</span></div>
+                <p class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-1">"金钱能衡量价值"、"增长是好事"、"土地可以私有"。<span class="text-accent">这是目标、规则、信息流共同的上游根源。</span>范式变了，一切都会跟着变。</p>
+              </div>
+              <div class="p-3 rounded-lg bg-gradient-to-r from-purple-100/50 to-pink-100/50 dark:from-purple-900/20 dark:to-pink-900/20">
+                <div class="flex items-baseline gap-2"><span class="text-xs font-black text-purple-500">#1</span><span class="text-sm font-semibold">超越范式 · 不执着于任何范式</span></div>
+                <p class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-1">认识到"所有范式都只是模型，没有一个是真实的"。<span class="text-accent">因为不执着，所以能在任何一个系统中根据需要切换范式。</span>书中的"谦卑的空"。</p>
+              </div>
+            </div>
+            <p class="text-[11px] text-purple-600/80 dark:text-purple-400/80 mt-3 italic">📌 共同特点：不需要任何物理改造、不花钱、甚至可以在一瞬间发生 —— 但社会抵制它远胜于抵制其他一切。</p>
+          </div>
+        </div>
+
+        <!-- Practical heuristic -->
+        <div class="max-w-3xl mx-auto mt-8 card card-light p-5 bg-gradient-to-br from-amber-50/50 to-orange-50/50 dark:from-amber-900/10 dark:to-orange-900/10 border-2 border-amber-200/50 dark:border-amber-900/20">
+          <p class="text-xs font-semibold text-amber-600 dark:text-amber-400 mb-3">🎯 实战判断：你的杠杆在哪一层？</p>
+          <div class="space-y-2 text-xs text-zinc-600 dark:text-zinc-300">
+            <p>· 如果你在讨论 <span class="font-semibold">"加多少预算 / 加多少人手"</span> → A 层（最弱）</p>
+            <p>· 如果你在讨论 <span class="font-semibold">"缩短响应时间 / 强化审核流程"</span> → B 层</p>
+            <p>· 如果你在讨论 <span class="font-semibold">"改 KPI / 改组织架构 / 让数据透明化"</span> → C 层</p>
+            <p>· 如果你在讨论 <span class="font-semibold">"我们究竟是什么样的公司 / 我们的产品到底为谁存在"</span> → D 层（最强）</p>
+            <p class="text-[11px] text-amber-600/80 dark:text-amber-400/80 pt-2 mt-2 border-t border-amber-200/30 dark:border-amber-900/20 italic">多数问题的原因在 C-D 层，但 90% 的讨论发生在 A-B 层。这就是"推错方向"。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 30-SECOND QUICK CALL -->
+    <section id="quick-call" class="px-4 pb-20 fade-section">
+      <div class="max-w-5xl mx-auto"><div class="float-card max-w-lg mx-auto"><div class="relative card p-6 sm:p-8 bg-gradient-to-br from-accent/10 via-purple-500/5 to-pink-500/5 dark:from-accent/20 dark:via-purple-500/10 dark:to-pink-500/10 border-2 border-accent/30 dark:border-accent/20"><div class="absolute -inset-1 bg-gradient-to-r from-accent/20 to-purple-500/20 rounded-[20px] blur-xl -z-10"></div><div class="text-center mb-6"><span class="text-3xl">⚡</span><h2 class="text-xl sm:text-2xl font-black mt-2">30秒现实调用模板</h2><p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">遇到复杂问题时，问自己这5个问题</p></div>
+        <div class="space-y-3">
+          <div class="flex items-start gap-3 p-3 rounded-xl bg-white/60 dark:bg-white/5 hover:bg-white/80 dark:hover:bg-white/10 transition"><span class="w-7 h-7 rounded-lg bg-accent/10 flex items-center justify-center text-accent font-black text-xs flex-shrink-0 mt-0.5">1</span><div><p class="text-sm font-semibold">这个系统目标是什么？</p><p class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">通过实际行为推断，不看表面言辞</p></div></div>
+          <div class="flex items-start gap-3 p-3 rounded-xl bg-white/60 dark:bg-white/5 hover:bg-white/80 dark:hover:bg-white/10 transition"><span class="w-7 h-7 rounded-lg bg-accent/10 flex items-center justify-center text-accent font-black text-xs flex-shrink-0 mt-0.5">2</span><div><p class="text-sm font-semibold">关键反馈回路是什么？</p><p class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">哪些调节回路在维稳？哪些增强回路在放大？</p></div></div>
+          <div class="flex items-start gap-3 p-3 rounded-xl bg-white/60 dark:bg-white/5 hover:bg-white/80 dark:hover:bg-white/10 transition"><span class="w-7 h-7 rounded-lg bg-accent/10 flex items-center justify-center text-accent font-black text-xs flex-shrink-0 mt-0.5">3</span><div><p class="text-sm font-semibold">延迟在哪里？</p><p class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">做了决策到看到效果需要多久？会不会矫枉过正？</p></div></div>
+          <div class="flex items-start gap-3 p-3 rounded-xl bg-white/60 dark:bg-white/5 hover:bg-white/80 dark:hover:bg-white/10 transition"><span class="w-7 h-7 rounded-lg bg-accent/10 flex items-center justify-center text-accent font-black text-xs flex-shrink-0 mt-0.5">4</span><div><p class="text-sm font-semibold">是否掉进了某个系统陷阱？</p><p class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">政策阻力/公地悲剧/转嫁负担/竞争升级/富者愈富/目标侵蚀/规避规则/目标错位</p></div></div>
+          <div class="flex items-start gap-3 p-3 rounded-xl bg-white/60 dark:bg-white/5 hover:bg-white/80 dark:hover:bg-white/10 transition"><span class="w-7 h-7 rounded-lg bg-accent/10 flex items-center justify-center text-accent font-black text-xs flex-shrink-0 mt-0.5">5</span><div><p class="text-sm font-semibold">真正的杠杆点在哪一层？</p><p class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">物质层(参数)？动力层(反馈)？制度层(规则/信息)？意图层(目标/范式)？——越深越有效但越难</p></div></div>
+        </div>
+        <div class="mt-5 pt-4 border-t border-accent/10 dark:border-accent/5"><p class="text-[11px] text-center text-zinc-500 dark:text-zinc-400">适用：供应链 · 用户增长 · 产品设计 · 团队协作 · 职业成长 · 一切复杂问题</p></div></div></div>
+      </div>
+    </section>
+
+    <!-- DANCE -->
+    <section id="dance" class="px-4 pb-20 fade-section">
+      <div class="max-w-5xl mx-auto">
+        <h2 class="text-xl sm:text-2xl font-bold text-center mb-2">与系统共舞 · 15 大法则</h2>
+        <p class="text-center text-sm text-zinc-500 dark:text-zinc-400 mb-2">第7章 · 梅多斯的实践智慧</p>
+        <p class="text-center text-xs text-zinc-400 dark:text-zinc-500 mb-8">客观挑出真正高洞见的几条 · 标注哪些是重点、哪些是补充、哪些偏说教</p>
+
+        <!-- Analysis framing -->
+        <div class="max-w-3xl mx-auto card card-light p-5 mb-8">
+          <p class="text-xs font-semibold text-accent mb-3">🔍 我的分类逻辑</p>
+          <p class="text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed mb-3">
+            15 条法则如果都视为"同等重要"，就失去指导意义。从客观分析看，它们可以分成三类：
+          </p>
+          <div class="space-y-2 text-[11px]">
+            <div class="p-2 rounded-lg bg-red-50 dark:bg-red-900/20 border-l-2 border-red-400"><span class="font-bold text-red-600 dark:text-red-400">🎯 核心 5 条（S 级）</span><p class="text-zinc-500 dark:text-zinc-400 mt-0.5">系统思考的独特方法论 —— 换个方法做事的关键。少了这 5 条，系统思考就没有了。</p></div>
+            <div class="p-2 rounded-lg bg-amber-50 dark:bg-amber-900/20 border-l-2 border-amber-400"><span class="font-bold text-amber-600 dark:text-amber-400">📘 重要 5 条（A 级）</span><p class="text-zinc-500 dark:text-zinc-400 mt-0.5">高价值的系统设计原则 —— 做成一件事的加速器。</p></div>
+            <div class="p-2 rounded-lg bg-zinc-100 dark:bg-zinc-800/50 border-l-2 border-zinc-400"><span class="font-bold text-zinc-500 dark:text-zinc-400">📗 补充 3 条（B 级）</span><p class="text-zinc-500 dark:text-zinc-400 mt-0.5">正确但普适，换个作者一样能说。</p></div>
+            <div class="p-2 rounded-lg bg-zinc-50 dark:bg-white/5 border-l-2 border-zinc-300"><span class="font-bold text-zinc-400">🤷 道德说教 2 条（C 级）</span><p class="text-zinc-500 dark:text-zinc-400 mt-0.5">表达立场多过方法论 —— 偏"凑字数"的部分。</p></div>
+          </div>
+        </div>
+
+        <!-- S-tier: Core 5 -->
+        <div class="max-w-3xl mx-auto mb-8">
+          <div class="flex items-center gap-2 mb-4">
+            <span class="badge bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400 text-xs px-3 py-1">🎯 S 级 · 系统思考的独门武器</span>
+          </div>
+          <div class="space-y-3">
+            <div class="card card-light p-4 border-l-4 border-red-400">
+              <div class="flex items-start gap-3">
+                <span class="text-xl">👀</span>
+                <div class="flex-1">
+                  <h4 class="font-bold text-sm">1. 跟上系统的节拍 <span class="text-[10px] text-red-500">· 开始动手前先观察</span></h4>
+                  <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">先研究历史数据、真实行为，不要先跳到"该怎么解决"。把问题从"哪儿出错了"升级到"是如何演变成这样的"。</p>
+                  <p class="text-[11px] text-red-600/80 dark:text-red-400/80 mt-2 italic">💎 为什么 S 级：这是系统思考和常规分析的分水岭 —— 静态 vs 动态视角。</p>
+                </div>
+              </div>
+            </div>
+            <div class="card card-light p-4 border-l-4 border-red-400">
+              <div class="flex items-start gap-3">
+                <span class="text-xl">🧠</span>
+                <div class="flex-1">
+                  <h4 class="font-bold text-sm">2. 把心智模式摆到阳光下 <span class="text-[10px] text-red-500">· 承认你有模型</span></h4>
+                  <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">"你所知道的每一件事都只是一个模型"。用系统图/关系箭头把假设画出来，邀请别人挑战。这是降低认知盲区的唯一办法。</p>
+                  <p class="text-[11px] text-red-600/80 dark:text-red-400/80 mt-2 italic">💎 为什么 S 级：你对系统的判断 = 你对系统的模型。不暴露模型就无法修正。</p>
+                </div>
+              </div>
+            </div>
+            <div class="card card-light p-4 border-l-4 border-red-400">
+              <div class="flex items-start gap-3">
+                <span class="text-xl">📡</span>
+                <div class="flex-1">
+                  <h4 class="font-bold text-sm">3. 相信、尊重并分享信息 <span class="text-[10px] text-red-500">· 不扭曲、不延迟、不隐瞒</span></h4>
+                  <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">"系统中大多数错误都是信息偏差、延迟或缺失所致。" 美国《有害气体排放法案》仅仅公开信息，两年内排放减 40%。</p>
+                  <p class="text-[11px] text-red-600/80 dark:text-red-400/80 mt-2 italic">💎 为什么 S 级：这是 12 杠杆点中 #6 信息流的直接对应 —— 你能操作的最有效工具之一。</p>
+                </div>
+              </div>
+            </div>
+            <div class="card card-light p-4 border-l-4 border-red-400">
+              <div class="flex items-start gap-3">
+                <span class="text-xl">🔁</span>
+                <div class="flex-1">
+                  <h4 class="font-bold text-sm">4. 为反馈系统设计带反馈功能的政策 <span class="text-[10px] text-red-500">· 动态的病用动态的药</span></h4>
+                  <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">固定参数管不了动态系统。政策本身要带"调整回路的回路"—— 能根据效果自动修正。《蒙特利尔议定书》就是经典案例：3 年后根据实际臭氧损耗，议定书自己被改写。</p>
+                  <p class="text-[11px] text-red-600/80 dark:text-red-400/80 mt-2 italic">💎 为什么 S 级：普通人把"决策"当成一次性事件，系统思考者把"决策"当成带学习回路的过程。</p>
+                </div>
+              </div>
+            </div>
+            <div class="card card-light p-4 border-l-4 border-red-400">
+              <div class="flex items-start gap-3">
+                <span class="text-xl">🎯</span>
+                <div class="flex-1">
+                  <h4 class="font-bold text-sm">5. 界定系统的职责 · 让决策者直面后果 <span class="text-[10px] text-red-500">· 把反馈闭合到决策者</span></h4>
+                  <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">"把取水口设在自己排水口的下游。" 决策和后果之间一定要有快速、直接、强制性的反馈，否则系统一定被玩坏。达特茅斯中央空调的反例：集中控制 → 使用者无法承担自己的行为后果。</p>
+                  <p class="text-[11px] text-red-600/80 dark:text-red-400/80 mt-2 italic">💎 为什么 S 级：这是反制"转嫁负担"、"公地悲剧"、"规避规则"三大陷阱的底层手法。</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- A-tier: Important 5 -->
+        <div class="max-w-3xl mx-auto mb-8">
+          <div class="flex items-center gap-2 mb-4">
+            <span class="badge bg-amber-100 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400 text-xs px-3 py-1">📘 A 级 · 高价值设计原则</span>
+          </div>
+          <div class="grid sm:grid-cols-2 gap-3">
+            <div class="card card-light p-4 border-l-4 border-amber-400">
+              <h4 class="font-bold text-sm">🔭 6. 扩展时间的范围</h4>
+              <p class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-1">长期和短期同时看。美洲原住民考虑到七代之后。<span class="text-amber-600 dark:text-amber-400">价值：对抗利率、短期任期造成的短视。</span></p>
+            </div>
+            <div class="card card-light p-4 border-l-4 border-amber-400">
+              <h4 class="font-bold text-sm">🎯 7. 追求整体利益</h4>
+              <p class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-1">"层级存在是为了服务底层，不是凌驾于整体。" <span class="text-amber-600 dark:text-amber-400">价值：避免局部最优害整体。</span></p>
+            </div>
+            <div class="card card-light p-4 border-l-4 border-amber-400">
+              <h4 class="font-bold text-sm">🔬 8. 关注重要而非易衡量</h4>
+              <p class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-1">"如果你不能定义、测量它，你就不必关注它"—— 这套说辞要警惕。<span class="text-amber-600 dark:text-amber-400">价值：直接对应"目标错位"陷阱。</span></p>
+            </div>
+            <div class="card card-light p-4 border-l-4 border-amber-400">
+              <h4 class="font-bold text-sm">👂 9. 聆听系统的智慧</h4>
+              <p class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-1">介入前先看系统已有什么能自我运行的力量。<span class="text-amber-600 dark:text-amber-400">价值：别把有用的调节机制当障碍移走。</span></p>
+            </div>
+            <div class="card card-light p-4 border-l-4 border-amber-400 sm:col-span-2">
+              <h4 class="font-bold text-sm">🙇 10. 保持谦逊 · 做一名学习者</h4>
+              <p class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-1">"拥抱失误"。幅度小、持续监控、愿意改路线。<span class="text-amber-600 dark:text-amber-400">价值：把每一次干预都当成实验而不是答案，这是复杂系统唯一可行的态度。</span></p>
+            </div>
+          </div>
+        </div>
+
+        <!-- B-tier: Supplementary 3 -->
+        <div class="max-w-3xl mx-auto mb-8">
+          <div class="flex items-center gap-2 mb-4">
+            <span class="badge bg-zinc-100 dark:bg-zinc-700/50 text-zinc-500 dark:text-zinc-400 text-xs px-3 py-1">📗 B 级 · 正确但普适</span>
+          </div>
+          <div class="grid sm:grid-cols-3 gap-3">
+            <div class="card card-light p-3">
+              <h4 class="font-semibold text-xs">💬 11. 谨慎使用语言</h4>
+              <p class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-1">语言塑造心智。有一定价值但偏软，大多数沟通类书都讲过。</p>
+            </div>
+            <div class="card card-light p-3">
+              <h4 class="font-semibold text-xs">🎆 12. 庆祝复杂性</h4>
+              <p class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-1">承认混乱、非线性、多样化。对应 12 杠杆点 #4 自组织。态度层面的提醒。</p>
+            </div>
+            <div class="card card-light p-3">
+              <h4 class="font-semibold text-xs">🧩 13. 打破清规戒律</h4>
+              <p class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-1">跨学科思考。有价值，但不是系统思考独有。</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- C-tier: Filler -->
+        <div class="max-w-3xl mx-auto mb-8">
+          <div class="flex items-center gap-2 mb-4">
+            <span class="badge bg-zinc-50 dark:bg-zinc-800/50 text-zinc-400 text-xs px-3 py-1">🤷 C 级 · 偏道德说教</span>
+          </div>
+          <div class="grid sm:grid-cols-2 gap-3">
+            <div class="card card-light p-3 opacity-70">
+              <h4 class="font-semibold text-xs text-zinc-500">🌍 14. 扩大关切的范围</h4>
+              <p class="text-[11px] text-zinc-400 dark:text-zinc-500 mt-1">关心他人和地球。道德呼吁 &gt; 可操作方法论。和"万物相连"类佛学/生态学表达重叠。</p>
+            </div>
+            <div class="card card-light p-3 opacity-70">
+              <h4 class="font-semibold text-xs text-zinc-500">✨ 15. 不要降低"善"的标准</h4>
+              <p class="text-[11px] text-zinc-400 dark:text-zinc-500 mt-1">对应"目标侵蚀"陷阱，但只复述了陷阱本身，没加新内容。本质上是一个重复项。</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Distilled takeaway -->
+        <div class="max-w-3xl mx-auto card p-6 bg-gradient-to-br from-accent/10 to-purple-500/10 dark:from-accent/20 dark:to-purple-500/20 border-2 border-accent/20 dark:border-accent/10">
+          <p class="text-xs font-bold text-accent mb-3">⚡ 如果只能记住 3 条：</p>
+          <div class="space-y-3 text-sm">
+            <div class="flex items-start gap-3"><span class="w-6 h-6 rounded-full bg-accent text-white text-xs font-black flex items-center justify-center flex-shrink-0">1</span><p class="text-zinc-700 dark:text-zinc-200"><span class="font-bold">先观察，再干预。</span>不要先问"怎么办"，先问"是怎么演变成这样的"。</p></div>
+            <div class="flex items-start gap-3"><span class="w-6 h-6 rounded-full bg-accent text-white text-xs font-black flex items-center justify-center flex-shrink-0">2</span><p class="text-zinc-700 dark:text-zinc-200"><span class="font-bold">让信息流通 + 让决策者承担后果。</span>这两件事做好，系统大部分病会自愈。</p></div>
+            <div class="flex items-start gap-3"><span class="w-6 h-6 rounded-full bg-accent text-white text-xs font-black flex items-center justify-center flex-shrink-0">3</span><p class="text-zinc-700 dark:text-zinc-200"><span class="font-bold">把每个决策设计成带反馈的学习回路。</span>不是一次性答案，而是能自我纠错的过程。</p></div>
+          </div>
+          <p class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-4 pt-3 border-t border-accent/20 italic">这 3 条是梅多斯对系统思考最独特、最不可替代的贡献。其余 12 条是补充和态度。</p>
+        </div>
+
+        <!-- Driving analogy -->
+        <div class="mt-8 max-w-3xl mx-auto card card-light card-hover p-5">
+          <p class="text-xs font-semibold text-amber-500 mb-3">🚗 驾驶汽车联想：三种境界</p>
+          <div class="flex flex-col sm:flex-row gap-3 text-sm">
+            <div class="flex-1 p-3 rounded-xl bg-zinc-50 dark:bg-white/5 text-center"><p class="text-xs text-zinc-400 dark:text-zinc-500 mb-1">新手</p><p class="font-medium text-xs">疯狂打方向盘（只看参数）</p></div>
+            <div class="flex-1 p-3 rounded-xl bg-amber-50 dark:bg-amber-900/10 text-center"><p class="text-xs text-amber-500 mb-1">老司机</p><p class="font-medium text-xs">顺惯性修正（懂反馈）</p></div>
+            <div class="flex-1 p-3 rounded-xl bg-accent/5 dark:bg-accent/10 text-center"><p class="text-xs text-accent mb-1">系统高手</p><p class="font-medium text-xs">预判路况 + 与车共舞（懂范式）</p></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TICNOTE PRACTICE -->
+    <section id="ticnote" class="px-4 pb-20 fade-section" x-data="{tab:'pm'}">
+      <div class="max-w-5xl mx-auto">
+        <div class="flex items-center justify-center gap-2 mb-2">
+          <span class="badge bg-accent/10 text-accent text-[10px]">🎯 实战篇</span>
+        </div>
+        <h2 class="text-xl sm:text-2xl font-bold text-center mb-2">TicNote 三条产品线 × 系统思考</h2>
+        <p class="text-center text-sm text-zinc-500 dark:text-zinc-400 mb-2">Card · Pods · Watch 同时管 · 用系统视角看问题</p>
+        <p class="text-center text-xs text-zinc-400 dark:text-zinc-500 mb-8">把书中的关键理论落到你每天做的决策上</p>
+
+        <!-- Meta-map: Meadows toolkit -> PM work -->
+        <div class="max-w-3xl mx-auto card card-light p-5 mb-8">
+          <p class="text-xs font-semibold text-accent mb-3">🗺️ 核心映射：梅多斯的工具箱 → 你的 PM 工作</p>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs">
+              <thead>
+                <tr class="border-b border-zinc-200 dark:border-zinc-700">
+                  <th class="text-left py-2 text-zinc-500 font-semibold">书中概念</th>
+                  <th class="text-left py-2 text-zinc-500 font-semibold">你实际在做什么</th>
+                </tr>
+              </thead>
+              <tbody class="text-zinc-600 dark:text-zinc-300">
+                <tr class="border-b border-zinc-100 dark:border-zinc-800"><td class="py-2 font-medium">要素</td><td class="py-2 text-zinc-500">硬件 BOM、固件模块、App、云服务 — 最容易看见</td></tr>
+                <tr class="border-b border-zinc-100 dark:border-zinc-800"><td class="py-2 font-medium">连接</td><td class="py-2 text-zinc-500">BLE/BT/WiFi 协议、用户配对流程、数据同步 — <span class="text-accent">改这里影响最大</span></td></tr>
+                <tr class="border-b border-zinc-100 dark:border-zinc-800"><td class="py-2 font-medium">目标</td><td class="py-2 text-zinc-500">产品真正存在的原因 — <span class="text-accent">看行为（优先级排序），不看 PRD</span></td></tr>
+                <tr class="border-b border-zinc-100 dark:border-zinc-800"><td class="py-2 font-medium">存量</td><td class="py-2 text-zinc-500">活跃用户数、库存量、NPS、功能债务</td></tr>
+                <tr class="border-b border-zinc-100 dark:border-zinc-800"><td class="py-2 font-medium">流量</td><td class="py-2 text-zinc-500">DAU/日新增/日流失 · 入货/出货速度 · Bug 新增/修复速度</td></tr>
+                <tr class="border-b border-zinc-100 dark:border-zinc-800"><td class="py-2 font-medium">调节回路</td><td class="py-2 text-zinc-500">用户反馈→迭代→满意度修复 · 工单→售后→质量改善</td></tr>
+                <tr class="border-b border-zinc-100 dark:border-zinc-800"><td class="py-2 font-medium">增强回路</td><td class="py-2 text-zinc-500">口碑传播（正）· 退货差评→销量下滑→更少投入（负）</td></tr>
+                <tr><td class="py-2 font-medium">延迟</td><td class="py-2 text-zinc-500">硬件改版 3-6 个月 · 固件 OTA 几周 · App 几天 — <span class="text-accent">三种速度不匹配是 TicNote 的核心挑战</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Tab switcher -->
+        <div class="flex items-center justify-center gap-2 mb-6 flex-wrap">
+          <button @click="tab='pm'" :class="tab==='pm'?'bg-accent text-white':'bg-zinc-100 dark:bg-white/5 text-zinc-600 dark:text-zinc-300'" class="px-4 py-2 rounded-xl text-xs font-semibold transition">🎯 三产品共性</button>
+          <button @click="tab='card'" :class="tab==='card'?'bg-accent text-white':'bg-zinc-100 dark:bg-white/5 text-zinc-600 dark:text-zinc-300'" class="px-4 py-2 rounded-xl text-xs font-semibold transition">📇 TicNote Card</button>
+          <button @click="tab='pods'" :class="tab==='pods'?'bg-accent text-white':'bg-zinc-100 dark:bg-white/5 text-zinc-600 dark:text-zinc-300'" class="px-4 py-2 rounded-xl text-xs font-semibold transition">🎧 TicNote Pods</button>
+          <button @click="tab='watch'" :class="tab==='watch'?'bg-accent text-white':'bg-zinc-100 dark:bg-white/5 text-zinc-600 dark:text-zinc-300'" class="px-4 py-2 rounded-xl text-xs font-semibold transition">⌚ TicNote Watch</button>
+        </div>
+
+        <!-- Tab: Cross-product PM common patterns -->
+        <div x-show="tab==='pm'" x-transition class="max-w-3xl mx-auto space-y-4">
+          <div class="card card-light p-5 border-l-4 border-red-400">
+            <div class="flex items-start gap-3">
+              <span class="text-2xl">⚠️</span>
+              <div class="flex-1">
+                <h4 class="font-bold text-sm">最常踩的陷阱 #1：转嫁负担（上瘾结构）</h4>
+                <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-2 leading-relaxed">硬件出问题，用"App 端临时补救 + 运营活动冲销量"掩盖 → 短期指标好看 → 延缓硬件真修 → 下一代还是同样的问题。<span class="text-red-500 font-semibold">你会越来越依赖"运营止血"，硬件团队的迭代能力反而退化。</span></p>
+                <p class="text-[11px] text-accent mt-2">✅ 对策：区分"止血手段"和"根因修复"，在内部立项里明确标注，设定止血的有效期。</p>
+              </div>
+            </div>
+          </div>
+          <div class="card card-light p-5 border-l-4 border-red-400">
+            <div class="flex items-start gap-3">
+              <span class="text-2xl">📉</span>
+              <div class="flex-1">
+                <h4 class="font-bold text-sm">最常踩的陷阱 #2：目标侵蚀</h4>
+                <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-2 leading-relaxed">"本来要做到&lt;2 秒配对成功" → 做不到 → "那就 5 秒吧，用户也能接受" → 更多妥协 → 最后所有体验目标都比初版退半步。</p>
+                <p class="text-[11px] text-accent mt-2">✅ 对策：把原始目标写进产品 Spec 第一页，每次评审必须对照原始标准而非上版实际。AirPods 的配对时间永远是标杆。</p>
+              </div>
+            </div>
+          </div>
+          <div class="card card-light p-5 border-l-4 border-red-400">
+            <div class="flex items-start gap-3">
+              <span class="text-2xl">🎯</span>
+              <div class="flex-1">
+                <h4 class="font-bold text-sm">最常踩的陷阱 #3：目标错位（衡量什么得什么）</h4>
+                <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-2 leading-relaxed">你考核团队"出货量"，他们就把清库存和出货并行冲；你考核"日活"，App 就堆推送和签到；你考核"NPS"，问卷设计就做得只招揽满意用户。<span class="text-red-500 font-semibold">指标决定行为，跟 PRD 没关系。</span></p>
+                <p class="text-[11px] text-accent mt-2">✅ 对策：对三条产品线各选一个"不易衡量但重要"的北极星 — 比如"开箱到获取第一次价值的时间"。</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="card p-5 border-2 border-emerald-200 dark:border-emerald-900/30 bg-emerald-50/30 dark:bg-emerald-900/10">
+            <p class="text-xs font-bold text-emerald-600 dark:text-emerald-400 mb-3">🎯 你作为 PM 的杠杆点分布（对应 4 层）</p>
+            <div class="space-y-2 text-xs text-zinc-600 dark:text-zinc-300">
+              <p>· <span class="font-semibold">A 物质层</span>（最弱）：调价、加预算、改 BOM — 你每天 70% 的时间在这里</p>
+              <p>· <span class="font-semibold">B 动力层</span>：改迭代节奏、缩短 OTA 频次、设定反馈响应 SLA</p>
+              <p>· <span class="font-semibold text-emerald-600">C 制度层</span>（高杠杆）：改评审机制、改 KPI 定义、让一线售后数据直达研发决策</p>
+              <p>· <span class="font-semibold text-purple-600">D 意图层</span>（最强）：重新定义"TicNote 三件套"的整体目标 — 不是三个独立产品，而是<span class="text-accent">一个"信息采集→结构化→输出"的闭环系统</span></p>
+              <p class="text-[11px] text-emerald-600/80 dark:text-emerald-400/80 pt-2 mt-2 border-t border-emerald-200/30 dark:border-emerald-900/20 italic">多花 20% 精力在 C-D 层，会比在 A-B 层花 200% 更有效。</p>
+            </div>
+          </div>
+
+          <div class="card card-light p-5">
+            <p class="text-xs font-bold text-accent mb-3">⚡ 三产品线协同的系统视角</p>
+            <p class="text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed mb-3">
+              Card / Pods / Watch 如果当成三个独立产品，就是"要素层面"的管理；当成<span class="font-semibold">一个信息采集-处理-反馈系统</span>，就进入了制度层和意图层。
+            </p>
+            <div class="grid sm:grid-cols-3 gap-3 text-[11px]">
+              <div class="p-3 rounded-lg bg-zinc-50 dark:bg-white/5 text-center">
+                <div class="text-lg mb-1">📇</div>
+                <p class="font-semibold">Card</p>
+                <p class="text-zinc-500 dark:text-zinc-400 mt-1">信息<span class="text-accent">采集</span>入口<br>随身·即时</p>
+              </div>
+              <div class="p-3 rounded-lg bg-zinc-50 dark:bg-white/5 text-center">
+                <div class="text-lg mb-1">🎧</div>
+                <p class="font-semibold">Pods</p>
+                <p class="text-zinc-500 dark:text-zinc-400 mt-1">信息<span class="text-accent">消费</span>+语音采集<br>沉浸·通勤场景</p>
+              </div>
+              <div class="p-3 rounded-lg bg-zinc-50 dark:bg-white/5 text-center">
+                <div class="text-lg mb-1">⌚</div>
+                <p class="font-semibold">Watch</p>
+                <p class="text-zinc-500 dark:text-zinc-400 mt-1">信息<span class="text-accent">提醒</span>+健康数据<br>低打扰·always-on</p>
+              </div>
+            </div>
+            <p class="text-[11px] text-zinc-400 dark:text-zinc-500 mt-3 italic">三者的"连接"比各自的"要素"更有杠杆价值 — 这就是你作为 PM 独有的制高点。</p>
+          </div>
+        </div>
+
+        <!-- Tab: TicNote Card -->
+        <div x-show="tab==='card'" x-transition class="max-w-3xl mx-auto space-y-4">
+          <div class="card card-light p-5">
+            <p class="text-xs font-bold text-accent mb-3">📇 TicNote Card · 用浴缸模型拆解</p>
+            <div class="grid sm:grid-cols-2 gap-3 text-xs">
+              <div class="p-3 rounded-lg bg-zinc-50 dark:bg-white/5">
+                <p class="font-semibold text-blue-500">存量 (当前状态)</p>
+                <ul class="text-zinc-500 dark:text-zinc-400 mt-1 space-y-0.5 text-[11px]">
+                  <li>· 活跃用户数</li>
+                  <li>· 每用户累计录音时长</li>
+                  <li>· 云端笔记存量</li>
+                </ul>
+              </div>
+              <div class="p-3 rounded-lg bg-zinc-50 dark:bg-white/5">
+                <p class="font-semibold text-cyan-500">流量 (速度)</p>
+                <ul class="text-zinc-500 dark:text-zinc-400 mt-1 space-y-0.5 text-[11px]">
+                  <li>· 日新增用户</li>
+                  <li>· 日流失用户（30天不用）</li>
+                  <li>· 日均录音触发次数</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+          <div class="card card-light p-5 border-l-4 border-blue-400">
+            <p class="text-xs font-bold text-blue-500 mb-2">🔄 关键反馈回路</p>
+            <div class="space-y-3 text-xs">
+              <div>
+                <p class="font-semibold">增强回路 R（正向飞轮）：</p>
+                <p class="text-zinc-500 dark:text-zinc-400 mt-1">录音越多 → AI 总结质量越好（样本积累）→ 用户越依赖 → 录音更多</p>
+                <p class="text-[11px] text-accent mt-1">💡 杠杆点：让"第一次使用到第一次收获价值"的时间 &lt; 2 分钟</p>
+              </div>
+              <div>
+                <p class="font-semibold">调节回路 B（自我修正）：</p>
+                <p class="text-zinc-500 dark:text-zinc-400 mt-1">差评增加 → 售后介入 → 改进 → 差评减少</p>
+                <p class="text-[11px] text-red-500 mt-1">⚠️ 延迟风险：售后→研发的信息流如果经过 3 层汇报，回路就失效了（对应书中"信息流缺失"）</p>
+              </div>
+            </div>
+          </div>
+          <div class="card card-light p-5 border-l-4 border-red-400">
+            <p class="text-xs font-bold text-red-500 mb-2">💀 最容易掉进的陷阱：规避规则</p>
+            <p class="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">如果把"日均录音时长"当 KPI → 用户会发现只要不主动关闭就能刷时长 → 数据好看但留存和 NPS 都崩。</p>
+            <p class="text-[11px] text-accent mt-2">✅ 对策：换成"有效录音事件数"（有结构化输出的那些），让指标不可被"表演"出来。</p>
+          </div>
+          <div class="card card-light p-5 border-l-4 border-purple-400">
+            <p class="text-xs font-bold text-purple-500 mb-2">🎯 Card 的目标（D 层干预）</p>
+            <p class="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">如果定义为"录音笔" → 竞品是所有录音笔 → 价格战。<br>如果定义为"你随身的 AI 记事员" → 竞品是笔记软件 + 助理 → 价值锚点变了。</p>
+            <p class="text-[11px] text-accent mt-2">💎 这是 12 杠杆中的 #3 目标 —— 一个定义决定了后续所有设计、定价、渠道。</p>
+          </div>
+        </div>
+
+        <!-- Tab: TicNote Pods -->
+        <div x-show="tab==='pods'" x-transition class="max-w-3xl mx-auto space-y-4">
+          <div class="card card-light p-5">
+            <p class="text-xs font-bold text-accent mb-3">🎧 TicNote Pods · 多个调节回路的博弈</p>
+            <p class="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">Pods 是最复杂的一条线：连接稳定性、音质、降噪、续航、佩戴舒适度 — <span class="text-accent">每一项都是一个独立的调节回路，且互相拖累。</span>音质要大振膜→重量↑→佩戴差；降噪要强算法→功耗↑→续航差。</p>
+          </div>
+          <div class="card card-light p-5 border-l-4 border-red-400">
+            <p class="text-xs font-bold text-red-500 mb-2">⚔️ 陷阱 1：竞争升级（内部版）</p>
+            <p class="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">音频团队拼音质 → 降噪团队拼 dB 数 → 续航团队拼小时数 → 每个子团队都在自己的增强回路里跑，整机体验反而变差（太重/发热/App 太复杂）。</p>
+            <p class="text-[11px] text-accent mt-2">✅ 对策：在整机层面设"整体体验分"作为共同上游目标，让各子回路必须对整机负责（对应法则"追求整体利益"）。</p>
+          </div>
+          <div class="card card-light p-5 border-l-4 border-red-400">
+            <p class="text-xs font-bold text-red-500 mb-2">💊 陷阱 2：转嫁负担</p>
+            <p class="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">硬件连接不稳 → App 加"一键重连"按钮 → 用户勉强用 → 硬件团队不认为是问题 → 下一代还是连接问题。</p>
+            <p class="text-[11px] text-accent mt-2">✅ 对策：把"用户主动触发重连次数"作为<span class="font-semibold">硬件团队的 KPI</span>，让问题反馈闭合到能修的人身上（对应法则"界定系统的职责"）。</p>
+          </div>
+          <div class="card card-light p-5 border-l-4 border-emerald-400">
+            <p class="text-xs font-bold text-emerald-600 dark:text-emerald-400 mb-2">🎯 高杠杆干预：信息流（C 层）</p>
+            <p class="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">Pods 用户的痛点 90% 在连接和配对。建一条<span class="font-semibold">"连接异常事件 → 实时埋点 → 每周研发例会直播"</span>的信息流，比任何 KPI 改动都有效（荷兰电表的翻版）。</p>
+          </div>
+          <div class="card card-light p-5 border-l-4 border-blue-400">
+            <p class="text-xs font-bold text-blue-500 mb-2">⏳ 延迟管理：三种速度</p>
+            <div class="text-xs text-zinc-500 dark:text-zinc-400 space-y-1">
+              <p>· 硬件改版：3-6 个月（延迟最长）</p>
+              <p>· 固件 OTA：2-4 周</p>
+              <p>· App 更新：1-7 天</p>
+            </div>
+            <p class="text-[11px] text-accent mt-2">💡 按书中逻辑：决策时要意识到三种反馈速度不匹配 → 能用固件/App 先修复的，绝不拖到硬件下一代。</p>
+          </div>
+        </div>
+
+        <!-- Tab: TicNote Watch -->
+        <div x-show="tab==='watch'" x-transition class="max-w-3xl mx-auto space-y-4">
+          <div class="card card-light p-5">
+            <p class="text-xs font-bold text-accent mb-3">⌚ TicNote Watch · 被"连接"决定的产品</p>
+            <p class="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">Watch 单独看，要素没啥突出；但放在 TicNote 系统里看，它是<span class="text-accent">最重要的"被动反馈终端"</span>：Card 录完 Pods 听完之后，Watch 是那个最不打扰的提醒出口。<br>这正是书中说的"连接比要素更重要"。</p>
+          </div>
+          <div class="card card-light p-5 border-l-4 border-red-400">
+            <p class="text-xs font-bold text-red-500 mb-2">💎 陷阱：富者愈富（Apple Watch 虹吸效应）</p>
+            <p class="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">智能手表市场是典型的"富者愈富"增强回路 — 用户越多 → 应用生态越繁荣 → 用户越多。Apple Watch / 华为表占据了大部分势能，你和它们硬拼"要素"（屏幕/处理器/传感器）是没有意义的。</p>
+            <p class="text-[11px] text-accent mt-2">✅ 对策：不要在"要素"上拼，要在<span class="font-semibold">和 Card + Pods 的连接</span>上拼。这是 Apple Watch 给不了的。</p>
+          </div>
+          <div class="card card-light p-5 border-l-4 border-red-400">
+            <p class="text-xs font-bold text-red-500 mb-2">📉 陷阱：目标侵蚀</p>
+            <p class="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">立项时说"Watch 要成为 TicNote 的独立入口" → 开发难度大 → "先做个配件版本吧" → 下一代 → "就定位为配件了"。<span class="text-red-500">几代之后战略位置完全退化。</span></p>
+            <p class="text-[11px] text-accent mt-2">✅ 对策：保持绝对标准。"独立入口"如果暂时做不到，明确写"延期"，而不是"降级目标"。</p>
+          </div>
+          <div class="card card-light p-5 border-l-4 border-purple-400">
+            <p class="text-xs font-bold text-purple-500 mb-2">🧠 范式重构（D 层最强杠杆）</p>
+            <p class="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">大多数智能手表的范式是"手腕上的 iPhone 缩小版"。<br>TicNote Watch 可以选一个反直觉的范式：<span class="text-accent">"手腕上的第二个大脑"</span> — 不是让你低头看它，而是在恰当的时刻把你需要的信息（来自 Card/Pods 的输入）推到腕上。</p>
+            <p class="text-[11px] text-accent mt-2">💎 范式变了，所有设计都会跟着变：屏幕可以更小、通知可以更智能、续航可以更长。</p>
+          </div>
+          <div class="card card-light p-5 border-l-4 border-blue-400">
+            <p class="text-xs font-bold text-blue-500 mb-2">🔭 扩展时间范围</p>
+            <p class="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">手表品类的积累效应是所有硬件里最慢的（用户需要信任它戴 1-2 年才换）。<br>短期 KPI 很难看 → 老板压力大 → 砍预算 → 品类死。</p>
+            <p class="text-[11px] text-accent mt-2">✅ 对策：给 Watch 做"两本账"— 一本短期销量账给老板看，一本长期品类资产账（留存曲线、复购率、生态 App 数）给自己看，不让短期信号主导决策。</p>
+          </div>
+        </div>
+
+        <!-- Daily 5Q -->
+        <div class="max-w-3xl mx-auto mt-10 card p-6 bg-gradient-to-br from-accent/10 to-purple-500/10 dark:from-accent/20 dark:to-purple-500/20 border-2 border-accent/20 dark:border-accent/10">
+          <p class="text-xs font-bold text-accent mb-4">🎯 每日 PM 自检 · 5 个问题（用在 TicNote 任何一条线上）</p>
+          <div class="space-y-3 text-sm">
+            <div class="flex items-start gap-3"><span class="w-6 h-6 rounded-full bg-accent text-white text-xs font-black flex items-center justify-center flex-shrink-0 mt-0.5">1</span><div><p class="font-semibold text-zinc-700 dark:text-zinc-200">这个产品真实的目标是什么？</p><p class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">看 roadmap 资源分配，不看 PRD 开头那句话</p></div></div>
+            <div class="flex items-start gap-3"><span class="w-6 h-6 rounded-full bg-accent text-white text-xs font-black flex items-center justify-center flex-shrink-0 mt-0.5">2</span><div><p class="font-semibold text-zinc-700 dark:text-zinc-200">我今天在 ABCD 哪一层干活？</p><p class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">如果全在 A 层（参数），要警惕</p></div></div>
+            <div class="flex items-start gap-3"><span class="w-6 h-6 rounded-full bg-accent text-white text-xs font-black flex items-center justify-center flex-shrink-0 mt-0.5">3</span><div><p class="font-semibold text-zinc-700 dark:text-zinc-200">哪个信息流该有但没有？</p><p class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">售后→研发？用户→决策？部门→部门？</p></div></div>
+            <div class="flex items-start gap-3"><span class="w-6 h-6 rounded-full bg-accent text-white text-xs font-black flex items-center justify-center flex-shrink-0 mt-0.5">4</span><div><p class="font-semibold text-zinc-700 dark:text-zinc-200">我的决策者直面后果了吗？</p><p class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">做这个决定的人，会被自己决定的结果打脸吗？</p></div></div>
+            <div class="flex items-start gap-3"><span class="w-6 h-6 rounded-full bg-accent text-white text-xs font-black flex items-center justify-center flex-shrink-0 mt-0.5">5</span><div><p class="font-semibold text-zinc-700 dark:text-zinc-200">我在修根因，还是在止血？</p><p class="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">可以止血，但要明确标注并且设止血有效期</p></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SUMMARY -->
+    <section id="summary" class="px-4 pb-24 fade-section safe-bottom">
+      <div class="max-w-3xl mx-auto text-center">
+        <div class="card p-8 sm:p-12 bg-gradient-to-br from-zinc-900 to-zinc-800 dark:from-zinc-800 dark:to-zinc-900 border border-white/5">
+          <p class="text-lg sm:text-xl text-zinc-400 font-light mb-2">普通人解决<span class="text-white font-semibold">事件</span></p>
+          <p class="text-xl sm:text-2xl text-zinc-300 font-medium mb-2">高手解决<span class="text-white font-bold">结构</span></p>
+          <p class="text-2xl sm:text-3xl text-white font-black">顶级高手改变<span class="text-accent">系统</span></p>
+          <div class="mt-8 pt-6 border-t border-white/10"><p class="text-xs text-zinc-500">书中原话："系统结构是行为的根源，而系统行为体现为随时间而发生的一系列事件。"</p><p class="mt-4 text-sm text-amber-400/80 font-medium">🌊 不要追逐浪花，要理解潮汐</p></div>
+        </div>
+        <div class="mt-10 card card-light p-6">
+          <p class="text-xs font-semibold text-zinc-400 dark:text-zinc-500 mb-4">🧠 整本书极简脑图</p>
+          <div class="flex flex-wrap justify-center gap-2 text-[11px]">
+            <span class="px-3 py-1.5 rounded-full bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 font-medium">👁️ 看见系统 → 要素·连接·目标</span>
+            <span class="px-3 py-1.5 rounded-full bg-cyan-50 dark:bg-cyan-900/20 text-cyan-600 dark:text-cyan-400 font-medium">⚙️ 理解运行 → 存量·流量·反馈·延迟</span>
+            <span class="px-3 py-1.5 rounded-full bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 font-medium">🔬 诊断问题 → 8大陷阱（3类）</span>
+            <span class="px-3 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 font-medium">🔧 系统干预 → 12杠杆点·4层（物质/动力/制度/意图）</span>
+            <span class="px-3 py-1.5 rounded-full bg-amber-50 dark:bg-amber-900/20 text-amber-600 dark:text-amber-400 font-medium">🌊 长期生存 → 15法则·核心 3 条：观察/信息流/反馈闭合</span>
+          </div>
+        </div>
+        <p class="mt-8 text-xs text-zinc-400 dark:text-zinc-500">基于《Thinking in Systems》· Donella H. Meadows · 知识仪表盘 v3.2 · TicNote 实战版</p>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    function app(){return{
+      dark:false,scrollProgress:0,scrollY:0,activeSection:'hero',searchOpen:false,searchQuery:'',flashcardMode:false,currentCardIndex:0,cardFlipped:false,
+      sections:[{id:'hero',label:'首页'},{id:'framework',label:'框架'},{id:'cognition',label:'认知'},{id:'dynamics',label:'运行'},{id:'traps',label:'陷阱'},{id:'leverage',label:'杠杆'},{id:'quick-call',label:'调用'},{id:'dance',label:'共舞'},{id:'ticnote',label:'TicNote'},{id:'summary',label:'总结'}],
+      knowledgeBase:[
+        {id:1,icon:'👁️',title:'看见系统',desc:'系统=要素+连接+目标。先看体检报告。',section:'核心框架',anchor:'framework'},
+        {id:2,icon:'🔬',title:'诊断系统',desc:'6大障碍+8大陷阱。找出病因。',section:'核心框架',anchor:'framework'},
+        {id:3,icon:'🔧',title:'改造系统',desc:'12大杠杆点，四层干预。',section:'核心框架',anchor:'framework'},
+        {id:4,icon:'🌊',title:'与系统共舞',desc:'15大生存法则。承认复杂性。',section:'核心框架',anchor:'dance'},
+        {id:5,icon:'🧩',title:'要素',desc:'系统的组成零件。最容易看见但最不重要。换球员影响最小。',section:'系统认知',anchor:'cognition'},
+        {id:6,icon:'🔗',title:'连接',desc:'要素之间的协作方式。信息流是关键。改变连接=改变系统行为。',section:'系统认知',anchor:'cognition'},
+        {id:7,icon:'🎯',title:'目标',desc:'系统为何存在。最不明显但最关键。必须通过实际行为推断。',section:'系统认知',anchor:'cognition'},
+        {id:8,icon:'📦',title:'存量',desc:'浴缸里的水。当前状态的快照。变化缓慢=稳定性来源。',section:'系统运行',anchor:'dynamics'},
+        {id:9,icon:'💧',title:'流量',desc:'水龙头/下水口。决定变化速度。节流和开源同样重要。',section:'系统运行',anchor:'dynamics'},
+        {id:10,icon:'🔄',title:'反馈回路',desc:'调节回路(B)自动纠偏趋向稳定。增强回路(R)自我放大滚雪球。',section:'系统运行',anchor:'dynamics'},
+        {id:11,icon:'⏳',title:'延迟',desc:'决策到效果的时间差。导致矫枉过正或反应过慢。洗澡调水温。',section:'系统运行',anchor:'dynamics'},
+        {id:12,icon:'🔇',title:'政策阻力',desc:'多方目标冲突→调节回路互相抵消。对策：找共同的更高目标。',section:'陷阱·调节失灵',anchor:'traps'},
+        {id:13,icon:'🏞️',title:'公地悲剧',desc:'共享资源反馈缺失→理性个体集体毁灭。对策：私有化或管制。',section:'陷阱·调节失灵',anchor:'traps'},
+        {id:14,icon:'💊',title:'转嫁负担/上瘾',desc:'外部干预削弱系统自愈力。对策：恢复系统自身能力。',section:'陷阱·调节失灵',anchor:'traps'},
+        {id:15,icon:'⚔️',title:'竞争升级',desc:'对抗性增强回路。以指数级恶化。对策：单方让步或谈判限制。',section:'陷阱·增强失控',anchor:'traps'},
+        {id:16,icon:'💎',title:'富者愈富',desc:'积累性增强回路。赢家通吃。对策：反垄断、累进税。',section:'陷阱·增强失控',anchor:'traps'},
+        {id:17,icon:'📉',title:'目标侵蚀',desc:'下行增强回路。温水煮青蛙。对策：保持绝对标准。',section:'陷阱·增强失控',anchor:'traps'},
+        {id:18,icon:'🕳️',title:'规避规则',desc:'表面合规实质违背。对策：修订规则而非强化执行。',section:'陷阱·设计缺陷',anchor:'traps'},
+        {id:19,icon:'🎯',title:'目标错位',desc:'指标偏差导致系统产出错误结果。对策：恰当设定指标。',section:'陷阱·设计缺陷',anchor:'traps'},
+        {id:20,icon:'🔩',title:'A层 物质 · 改多少',desc:'#12参数/#11缓冲器/#10存量流量结构。效力最弱，90%的人在这里。',section:'杠杆点·4层',anchor:'leverage'},
+        {id:21,icon:'🔄',title:'B层 动力 · 改怎么运转',desc:'#9延迟/#8调节回路/#7增强回路。放缓增长 > 增大调节。',section:'杠杆点·4层',anchor:'leverage'},
+        {id:22,icon:'📜',title:'C层 制度 · 改谁说了算',desc:'#6信息流/#5规则/#4自组织。荷兰电表降30%用电，信息流是高杠杆。',section:'杠杆点·4层',anchor:'leverage'},
+        {id:23,icon:'🧠',title:'D层 意图 · 改为什么存在',desc:'#3目标/#2范式/#1超越范式。不花钱、瞬间发生，但社会最抵制。',section:'杠杆点·4层',anchor:'leverage'},
+        {id:24,icon:'🎯',title:'15法则·核心 3 条',desc:'①先观察再干预 ②让信息流通+决策者承担后果 ③带反馈的学习回路。',section:'与系统共舞',anchor:'dance'},
+        {id:25,icon:'⚡',title:'30秒调用模板',desc:'5个问题：目标？反馈？延迟？陷阱？杠杆点？',section:'快速调用',anchor:'quick-call'},
+        {id:26,icon:'🛁',title:'浴缸模型',desc:'理解所有系统动态的钥匙。存量+流量+反馈+延迟。',section:'系统运行',anchor:'dynamics'},
+        {id:27,icon:'📇',title:'TicNote Card',desc:'AI 记事员定位（范式）。信息采集入口。警惕"日均录音时长"型规避规则。',section:'TicNote 实战',anchor:'ticnote'},
+        {id:28,icon:'🎧',title:'TicNote Pods',desc:'子回路互拼陷阱（音质/降噪/续航）。让硬件团队承担"主动重连次数"。',section:'TicNote 实战',anchor:'ticnote'},
+        {id:29,icon:'⌚',title:'TicNote Watch',desc:'不拼要素拼连接。范式：手腕上的第二大脑，不是 iPhone 缩小版。',section:'TicNote 实战',anchor:'ticnote'},
+        {id:30,icon:'🎯',title:'PM 5问自检',desc:'目标真相？ABCD哪一层？信息流缺了什么？决策者直面后果？修根因还是止血？',section:'TicNote 实战',anchor:'ticnote'},
+        {id:31,icon:'📐',title:'事件-行为-结构',desc:'事件是冰山一角，行为模式是水面下，结构才是根源。',section:'核心思维',anchor:'framework'},
+      ],
+      flashcards:[
+        {icon:'📐',q:'系统的核心公式是什么？',title:'系统 = 要素 + 连接 + 目标',a:'要素是零件（最不重要），连接是协作方式（更重要），目标是系统存在的原因（最关键）。',example:'足球队：球员+战术+赢比赛。换球员影响小，换战术影响大，换目标直接重构'},
+        {icon:'🛁',q:'浴缸模型包含哪四个要素？',title:'存量 + 流量 + 反馈 + 延迟',a:'存量=浴缸里的水（当前状态）。流量=水龙头和下水口（变化速度）。反馈=存量变化反过来影响流量。延迟=调整到见效的时间差。',example:'浴缸是理解所有系统动态的钥匙'},
+        {icon:'🔄',q:'调节回路和增强回路的区别？',title:'调节回路(B)自动纠偏 vs 增强回路(R)自我放大',a:'调节回路让系统趋向目标（空调温控、体温调节）。增强回路像滚雪球，越来越大或越来越差（复利、口碑、恶性循环）。',example:'正反馈不等于好反馈，它只是"放大"'},
+        {icon:'⏳',q:'为什么延迟叫"坑点"？',title:'延迟导致矫枉过正或反应过慢',a:'做了决策到看到效果有时间差。等不及就又调整→系统振荡。等太久才发现→错过修正时机。',example:'洗澡调水温：拧了热水→还是凉→拧更大→突然烫了'},
+        {icon:'💀',q:'八大系统陷阱按什么逻辑分三类？',title:'按反馈回路的病变类型',a:'①调节回路失灵（该纠偏的没纠偏）：政策阻力、公地悲剧、转嫁负担。②增强回路失控（该刹车的刹不住）：竞争升级、富者愈富、目标侵蚀。③系统设计缺陷（规则/目标本身有问题）：规避规则、目标错位。',example:''},
+        {icon:'🔇',q:'什么是"政策阻力"？',title:'多方目标冲突 → 调节回路互相抵消',a:'系统中多个参与者有不同目标，每方都拉向自己方向，结果谁也拉不动。每方都在耗费精力维持一个谁都不满意的状态。',example:'对策：找到各方共同的更高目标，如瑞典人口政策'},
+        {icon:'💊',q:'什么是"转嫁负担"（上瘾结构）？',title:'快速见效但不治本 → 系统自愈力萎缩 → 越来越依赖',a:'外部干预掩盖症状→系统自身的修复能力因不被使用而退化→需要更多干预→更加退化。一再重复同一种愚蠢行为。',example:'杀虫剂杀死天敌→需要更多杀虫剂。咖啡因提神→更疲劳→更多咖啡因'},
+        {icon:'📉',q:'什么是"目标侵蚀"？',title:'温水煮青蛙：标准随现实不断降低',a:'感知到的状态越差→期望目标跟着降低→差距变小→更少纠正→状态更差。这是一个下行的增强回路。',example:'对策：保持绝对标准，以过去最佳表现为标杆'},
+        {icon:'🔧',q:'12大杠杆点 · 系统思考视角如何分 4 层？',title:'物质 → 动力 → 制度 → 意图',a:'A 物质层(#12-10)：参数/缓冲器/结构 — 改"多少"，最弱。B 动力层(#9-7)：延迟/调节/增强回路 — 改"怎么运转"。C 制度层(#6-4)：信息流/规则/自组织 — 改"谁说了算"。D 意图层(#3-1)：目标/范式/超越范式 — 改"为什么存在"，最强但最难。',example:'90%的讨论发生在 A-B 层，但多数问题的原因在 C-D 层 — 这就是"推错方向"'},
+        {icon:'📡',q:'为什么信息流是高杠杆点？',title:'信息流缺失是系统功能不良最常见的原因',a:'荷兰电表故事：电表装在前厅比地下室的家庭省电30%。增加一个新的反馈回路（让人看到信息）就能改变行为。',example:'同理：让排污企业的取水口设在自己排水口的下游'},
+        {icon:'⚡',q:'15 大法则如果只能记 3 条？',title:'观察 · 信息流 · 反馈闭合',a:'①跟上系统节拍：先观察再干预。②让信息流通+决策者直面后果：对应 12 杠杆点 #6 信息流。③设计带反馈的学习回路：政策本身要能自我修正（蒙特利尔议定书模式）。',example:'其余 12 条是补充和态度，这 3 条是梅多斯最不可替代的贡献'},
+        {icon:'🌊',q:'全书最核心的一句话？',title:'不要追逐浪花，要理解潮汐',a:'事件是冰山一角（浪花），行为模式是水面下的趋势，结构才是根源（潮汐）。系统结构是行为的根源。',example:'普通人解决事件 → 高手解决结构 → 顶级高手改变系统'},
+        {icon:'🧘',q:'"与系统共舞"的核心态度是什么？',title:'系统不可控，但可以被设计和重构',a:'未来不可预测但可被想象。不要强加意志，而是聆听系统、顺势而为、保持谦逊、拥抱失误、庆祝复杂性。',example:'书中原话："我们无法控制系统，但我们可以与系统共舞！"'},
+        {icon:'🎯',q:'如何判断系统的真实目标？',title:'看行为，不看言辞',a:'书中原话："必须通过实际行为来推断系统的目标，而不能只看表面的言辞或其标榜的目标。"',example:'如果政府说保护环境但只拨很少的钱→真实目标不是保护环境'},
+        {icon:'🏞️',q:'什么是"公地悲剧"？',title:'共享资源 + 反馈缺失 = 集体毁灭',a:'每个使用者直接获利，但过度使用的成本由所有人分担。关键原因：资源状况和个人使用之间的反馈关联太弱或延迟太长。',example:'对策：①教育劝诫 ②私有化 ③达成共识强制执行（如交通信号灯）'},
+        {icon:'📇',q:'TicNote Card 最危险的陷阱？',title:'规避规则 — 指标被"表演"出来',a:'把"日均录音时长"当 KPI → 用户发现只要不关就能刷时长 → 数据好看但留存和 NPS 崩。对策：换成"有效录音事件数"（必须有结构化输出），让指标不可被表演。',example:'硬件 PM 最容易栽在"指标能不能被刷"这件事上'},
+        {icon:'🎧',q:'TicNote Pods 为什么整机体验越来越差？',title:'子团队各自在自己的增强回路里跑',a:'音质团队拼音质 → 重 → 佩戴差；降噪团队拼 dB → 耗电 → 续航差。每个子团队都在优化自己的指标，整机反而退化。这是"竞争升级"陷阱的内部版。',example:'对策：设"整体体验分"作为所有子回路的共同上游目标'},
+        {icon:'⌚',q:'TicNote Watch 该怎么打 Apple Watch？',title:'别拼要素，拼连接',a:'Apple Watch 是"富者愈富"增强回路的赢家，拼屏幕/处理器/传感器没有意义。Watch 的杠杆在于和 Card + Pods 的连接 — 这是 Apple 给不了的。范式从"iPhone 缩小版"改成"手腕上的第二大脑"。',example:'不要在 A 层（要素）拼，要在 D 层（范式）重新定义'},
+        {icon:'🎯',q:'作为 PM 最值得问自己的 1 个问题？',title:'我今天在哪一层干活？',a:'A 物质层（加预算/调参数）最常见但最弱。C 制度层（改评审/改 KPI/让售后数据直达研发）高杠杆。D 意图层（重新定义产品的目标和范式）最强。多花 20% 精力在 C-D 层，抵过 200% 在 A-B 层。',example:'如果你这周 100% 都在开会调资源，就是在 A 层'},
+      ],
+      get filteredResults(){if(!this.searchQuery)return[];const q=this.searchQuery.toLowerCase();return this.knowledgeBase.filter(i=>i.title.toLowerCase().includes(q)||i.desc.toLowerCase().includes(q)||i.section.toLowerCase().includes(q))},
+      jumpTo(a){const el=document.getElementById(a);if(el)el.scrollIntoView({behavior:'smooth',block:'start'})},
+      nextCard(){if(this.currentCardIndex<this.flashcards.length-1){this.currentCardIndex++;this.cardFlipped=false}},
+      prevCard(){if(this.currentCardIndex>0){this.currentCardIndex--;this.cardFlipped=false}},
+      shuffleCards(){for(let i=this.flashcards.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[this.flashcards[i],this.flashcards[j]]=[this.flashcards[j],this.flashcards[i]]}this.currentCardIndex=0;this.cardFlipped=false},
+      init(){
+        const onScroll=()=>{const h=document.documentElement;this.scrollY=window.scrollY;this.scrollProgress=(h.scrollTop/(h.scrollHeight-h.clientHeight))*100;const ids=this.sections.map(s=>s.id);for(let i=ids.length-1;i>=0;i--){const el=document.getElementById(ids[i]);if(el&&el.getBoundingClientRect().top<=120){this.activeSection=ids[i];break}}};
+        window.addEventListener('scroll',onScroll,{passive:true});onScroll();
+        window.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key==='k'){e.preventDefault();this.searchOpen=!this.searchOpen;if(this.searchOpen)this.$nextTick(()=>this.$refs.searchInput?.focus())}});
+        const obs=new IntersectionObserver(entries=>{entries.forEach(e=>{if(e.isIntersecting)e.target.classList.add('visible')})},{threshold:.08,rootMargin:'0px 0px -40px 0px'});
+        document.querySelectorAll('.fade-section').forEach(el=>obs.observe(el));
+      }
+    }}
+    // Particles
+    (function(){const c=document.getElementById('particles'),x=c.getContext('2d');let p=[],w,h;const N=35,D=120;function r(){w=c.width=innerWidth;h=c.height=innerHeight}function i(){r();p=[];for(let i=0;i<N;i++)p.push({x:Math.random()*w,y:Math.random()*h,vx:(Math.random()-.5)*.25,vy:(Math.random()-.5)*.25,r:Math.random()*1.5+.5})}function d(){x.clearRect(0,0,w,h);const dk=document.documentElement.classList.contains('dark'),cl='99,102,241';p.forEach(pt=>{pt.x+=pt.vx;pt.y+=pt.vy;if(pt.x<0)pt.x=w;if(pt.x>w)pt.x=0;if(pt.y<0)pt.y=h;if(pt.y>h)pt.y=0;x.beginPath();x.arc(pt.x,pt.y,pt.r,0,Math.PI*2);x.fillStyle=`rgba(${cl},${dk?.3:.15})`;x.fill()});for(let i=0;i<p.length;i++)for(let j=i+1;j<p.length;j++){const dx=p[i].x-p[j].x,dy=p[i].y-p[j].y,ds=Math.sqrt(dx*dx+dy*dy);if(ds<D){x.beginPath();x.moveTo(p[i].x,p[i].y);x.lineTo(p[j].x,p[j].y);x.strokeStyle=`rgba(${cl},${(1-ds/D)*(dk?.12:.05)})`;x.lineWidth=.5;x.stroke()}}requestAnimationFrame(d)}if(!matchMedia('(prefers-reduced-motion:reduce)').matches){i();d();addEventListener('resize',r)}})();
+  </script>
+</body>
+</html>
